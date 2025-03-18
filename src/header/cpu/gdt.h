@@ -27,14 +27,24 @@ extern struct GDTR _gdt_gdtr;
  */
 struct SegmentDescriptor {
     // First 32-bit
-    uint16_t segment_low;
-    uint16_t base_low;
+    uint16_t segment_low;       // LIMIT (Bit 0 to 15)
+    uint16_t base_low;          // Base (Bit 0 to 15)
 
     // Next 16-bit (Bit 32 to 47)
-    uint8_t base_mid;
-    uint8_t type_bit   : 4;
-    uint8_t non_system : 1;
+    uint8_t base_mid;           // Base (Bit 16 to 23)
+    uint8_t type_bit   : 4;     // TYPE flag (Code, Data, etc)
+    uint8_t non_system : 1;     // S flag (System, Non-System)
     // TODO : Continue SegmentDescriptor definition
+    uint8_t dpl        : 2;     // DPL: Descriptor Privilege Level (Ring 0-3)
+    uint8_t present    : 1;     // P flag (Present)
+    
+    // Next 32-bit (Bits 32-47)
+    uint8_t limit_high  : 4;    // LIMIT (Bit 16 to 19)
+    uint8_t available   : 1;    // AVL flag (Available for use by system software)
+    uint8_t long_mode   : 1;    // L flag (64-bit code segment)
+    uint8_t db_size     : 1;    // DB flag (Default operation size)
+    uint8_t granularity : 1;    // G flag (Granularity)
+    uint8_t base_high;          // Base (Bit 24 to 31)
 
 } __attribute__((packed));
 
