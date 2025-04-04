@@ -6,7 +6,7 @@
 
 
 struct KeyboardDriverState keyboard_driver_state;
-
+char temp[256];
 static int keyboard_buffer_write_ptr = 0;
 static int keyboard_buffer_read_ptr = 0;
 
@@ -56,31 +56,34 @@ void get_keyboard_buffer(char *buf){
 void keyboard_isr(void) {
     if (keyboard_driver_state.keyboard_input_on) {
         uint8_t scancode = in(KEYBOARD_DATA_PORT);
+        framebuffer_write(0, 0, '0' + (scancode % 10), 0xF, 0x0);
         char mapped_char = keyboard_scancode_1_to_ascii_map[scancode];
         
         if (mapped_char == '\b' && keyboard_driver_state.current_buffer_index > 0) {
             keyboard_driver_state.current_buffer_index--;
             keyboard_buffer_write_ptr--;
-            framebuffer_write(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr, ' ', 0xF, 0xF);
+            framebuffer_write(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr, ' ', 0xF, 0x0);
             framebuffer_set_cursor(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr);
         } else if (mapped_char == '\b' && keyboard_driver_state.current_buffer_index == 0) {
-            framebuffer_write(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr, ' ', 0xF, 0xF);
+            framebuffer_write(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr, ' ', 0xF, 0x0);
             framebuffer_set_cursor(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr);
         } else if (mapped_char !=0 && keyboard_driver_state.current_buffer_index < KEYBOARD_BUFFER_SIZE-1) {
             keyboard_driver_state.keyboard_buffer[keyboard_driver_state.current_buffer_index] = mapped_char;
             keyboard_driver_state.current_buffer_index++;
-            framebuffer_write(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr, mapped_char, 0xF, 0xF);
+            framebuffer_write(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr, mapped_char, 0xF, 0x0);
             keyboard_buffer_write_ptr++;
             framebuffer_set_cursor(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr);
         }
-
+        
         if (mapped_char == '\n') {
             keyboard_driver_state.keyboard_buffer[keyboard_driver_state.current_buffer_index]='\0';
+            memcpy(temp, keyboard_driver_state.keyboard_buffer, keyboard_driver_state.current_buffer_index);
             keyboard_driver_state.current_buffer_index = 0;
+            keyboard_buffer_write_ptr--;
+            framebuffer_write(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr, ' ', 0xF, 0x0);
             keyboard_buffer_write_ptr = 0;
             keyboard_buffer_read_ptr++;
-            framebuffer_write(keyboard_buffer_read_ptr , 0, ' ', 0x0, 0xF);
-            framebuffer_set_cursor(keyboard_buffer_read_ptr, 0);
+            framebuffer_set_cursor(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr);
         }
 
     } else{
