@@ -56,7 +56,6 @@ void get_keyboard_buffer(char *buf){
 void keyboard_isr(void) {
     if (keyboard_driver_state.keyboard_input_on) {
         uint8_t scancode = in(KEYBOARD_DATA_PORT);
-        framebuffer_write(0, 0, '0' + (scancode % 10), 0xF, 0x0);
         char mapped_char = keyboard_scancode_1_to_ascii_map[scancode];
         
         if (mapped_char == '\b' && keyboard_driver_state.current_buffer_index > 0) {
