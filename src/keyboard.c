@@ -61,21 +61,30 @@ void keyboard_isr(void) {
         if (mapped_char == '\b' && keyboard_driver_state.current_buffer_index > 0) {
             keyboard_driver_state.current_buffer_index--;
             keyboard_buffer_write_ptr--;
-            framebuffer_write(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr, ' ', 0x0, 0x0);
+            framebuffer_write(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr, ' ', 0xF, 0xF);
             framebuffer_set_cursor(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr);
         } else if (mapped_char == '\b' && keyboard_driver_state.current_buffer_index == 0) {
-            framebuffer_write(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr, ' ', 0x0, 0x0);
+            framebuffer_write(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr, ' ', 0xF, 0xF);
             framebuffer_set_cursor(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr);
         } else if (mapped_char !=0 && keyboard_driver_state.current_buffer_index < KEYBOARD_BUFFER_SIZE-1) {
             keyboard_driver_state.keyboard_buffer[keyboard_driver_state.current_buffer_index] = mapped_char;
             keyboard_driver_state.current_buffer_index++;
-            framebuffer_write(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr, mapped_char, 0xF, 0x0);
+            framebuffer_write(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr, mapped_char, 0xF, 0xF);
             keyboard_buffer_write_ptr++;
             framebuffer_set_cursor(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr);
         }
+
+        if (mapped_char == '\n') {
+            keyboard_driver_state.keyboard_buffer[keyboard_driver_state.current_buffer_index]='\0';
+            keyboard_driver_state.current_buffer_index = 0;
+            keyboard_buffer_write_ptr = 0;
+            keyboard_buffer_read_ptr++;
+            framebuffer_write(keyboard_buffer_read_ptr , 0, ' ', 0x0, 0xF);
+            framebuffer_set_cursor(keyboard_buffer_read_ptr, 0);
+        }
+
     } else{
         keyboard_driver_state.current_buffer_index = 0;
     }
     pic_ack(1);  
 }
-
