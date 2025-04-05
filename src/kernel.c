@@ -5,6 +5,7 @@
 #include "header/text/framebuffer.h"
 #include "header/interrupt/idt.h"
 #include "header/driver/keyboard.h"
+#include "header/text/food.h"
 
 void kernel_setup(void) {
     load_gdt(&_gdt_gdtr);
@@ -18,6 +19,8 @@ void kernel_setup(void) {
     char input_buffer[KEYBOARD_BUFFER_SIZE];
     uint8_t current_prompt_row = 0;
     uint8_t current_prompt_col = 1;
+
+    print_food(); // jadi background
 
     framebuffer_write(current_prompt_row, 0, '>', 0xF, 0x0);
     framebuffer_write(current_prompt_row, 1, ' ', 0xF, 0x0);
@@ -36,3 +39,4 @@ void kernel_setup(void) {
         }
     }
 }
+
