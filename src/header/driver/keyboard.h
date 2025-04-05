@@ -46,9 +46,6 @@ void keyboard_state_activate(void);
 // Deactivate keyboard ISR / stop listening keyboard interrupt
 void keyboard_state_deactivate(void);
 
-// Get keyboard buffer value and flush the buffer - @param buf Pointer to char buffer
-// void get_keyboard_buffer(char *buf);
-
 /**
  * @brief Fetches a completed line from the keyboard buffer if ready (terminated by Enter).
  *
@@ -65,6 +62,13 @@ bool get_keyboard_buffer(char *buf, size_t buf_size);
  * @param col Pointer to store the current column.
  */
 void get_keyboard_cursor_position(uint8_t *row, uint8_t *col);
+
+/**
+ * @brief Sets the internal cursor position tracking used by the ISR.
+ * @param row The row to set.
+ * @param col The column to set.
+ */
+void keyboard_set_cursor_tracking(uint8_t row, uint8_t col);
 
 /* -- Keyboard Interrupt Service Routine -- */
 
