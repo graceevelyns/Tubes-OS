@@ -63,6 +63,7 @@ bool get_keyboard_buffer(char *buf, size_t buf_size) {
         if (len_to_copy + 1 <= buf_size) {
             memcpy(buf, keyboard_driver_state.keyboard_buffer, len_to_copy + 1);
             memset(keyboard_driver_state.keyboard_buffer, 0, KEYBOARD_BUFFER_SIZE);
+            keyboard_driver_state.current_buffer_index = 0;
             keyboard_driver_state.line_ready = false;
             return true;
         } else {
