@@ -1,13 +1,13 @@
 #include "header/driver/keyboard.h"
 #include "header/cpu/portio.h"
-#include "header/text/framebuffer.h"
+#include "header/console/console.h"
 #include "header/interrupt/interrupt.h"
 #include "header/stdlib/string.h"
 
 
 struct KeyboardDriverState keyboard_driver_state;
-static int keyboard_buffer_write_ptr = 0;
-static int keyboard_buffer_read_ptr = 0;
+// static int keyboard_buffer_write_ptr = 0;
+// static int keyboard_buffer_read_ptr = 0;
 
 const char keyboard_scancode_1_to_ascii_map[256] = {
     0, 0x1B, '1', '2', '3', '4', '5', '6',  '7', '8', '9',  '0',  '-', '=', '\b', '\t',
@@ -38,9 +38,9 @@ void keyboard_state_activate(void){
         keyboard_driver_state.current_buffer_index = 0; 
         memset(keyboard_driver_state.keyboard_buffer, 0, KEYBOARD_BUFFER_SIZE); 
 
-        keyboard_buffer_read_ptr = 0;
-        keyboard_buffer_write_ptr = 0;
-        framebuffer_set_cursor(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr);
+        // keyboard_buffer_read_ptr = 0;
+        // keyboard_buffer_write_ptr = 0;
+        // framebuffer_set_cursor(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr);
 
         // keyboard_driver_state.read_extended_mode = false;
     }
@@ -78,15 +78,15 @@ bool get_keyboard_buffer(char *buf, size_t buf_size) {
     return false;
 }
 
-void get_keyboard_cursor_position(uint8_t *row, uint8_t *col) {
-    if (row) *row = (uint8_t)keyboard_buffer_read_ptr;
-    if (col) *col = (uint8_t)keyboard_buffer_write_ptr;
-}
+// void get_keyboard_cursor_position(uint8_t *row, uint8_t *col) {
+//     if (row) *row = (uint8_t)keyboard_buffer_read_ptr;
+//     if (col) *col = (uint8_t)keyboard_buffer_write_ptr;
+// }
 
-void keyboard_set_cursor_tracking(uint8_t row, uint8_t col) {
-    keyboard_buffer_read_ptr = (int)row;
-    keyboard_buffer_write_ptr = (int)col;
-}
+// void keyboard_set_cursor_tracking(uint8_t row, uint8_t col) {
+//     keyboard_buffer_read_ptr = (int)row;
+//     keyboard_buffer_write_ptr = (int)col;
+// }
 
 void keyboard_isr(void) {
     if (keyboard_driver_state.keyboard_input_on) {
@@ -95,54 +95,70 @@ void keyboard_isr(void) {
 
         // --- Backspace Handling ---
         if (mapped_char == '\b') {
+            // if (keyboard_driver_state.current_buffer_index > 0) {
+            //     keyboard_driver_state.current_buffer_index--;
+            //     keyboard_driver_state.keyboard_buffer[keyboard_driver_state.current_buffer_index] = '\0';
+
+            //     if (keyboard_buffer_write_ptr > 0) {
+            //         keyboard_buffer_write_ptr--;
+            //     } else {
+            //         if (keyboard_buffer_read_ptr > 0) {
+            //             keyboard_buffer_read_ptr--;
+            //             keyboard_buffer_write_ptr = VGA_WIDTH - 1;
+            //         }
+            //         // Else: At 0,0 - cannot backspace further
+            //     }
+            //     framebuffer_write((uint8_t)keyboard_buffer_read_ptr, (uint8_t)keyboard_buffer_write_ptr, ' ', 0xF, 0x0);
+            //     framebuffer_set_cursor((uint8_t)keyboard_buffer_read_ptr, (uint8_t)keyboard_buffer_write_ptr);
+            // }
+
             if (keyboard_driver_state.current_buffer_index > 0) {
                 keyboard_driver_state.current_buffer_index--;
                 keyboard_driver_state.keyboard_buffer[keyboard_driver_state.current_buffer_index] = '\0';
-
-                if (keyboard_buffer_write_ptr > 0) {
-                    keyboard_buffer_write_ptr--;
-                } else {
-                    if (keyboard_buffer_read_ptr > 0) {
-                        keyboard_buffer_read_ptr--;
-                        keyboard_buffer_write_ptr = VGA_WIDTH - 1;
-                    }
-                    // Else: At 0,0 - cannot backspace further
-                }
-                framebuffer_write((uint8_t)keyboard_buffer_read_ptr, (uint8_t)keyboard_buffer_write_ptr, ' ', 0xF, 0x0);
-                framebuffer_set_cursor((uint8_t)keyboard_buffer_read_ptr, (uint8_t)keyboard_buffer_write_ptr);
+                console_putchar('\b');
             }
         }
         // --- Enter Handling ---
         else if (mapped_char == '\n') {
+            // keyboard_driver_state.keyboard_buffer[keyboard_driver_state.current_buffer_index] = '\0';
+            
+            // keyboard_buffer_read_ptr++;
+            // keyboard_buffer_write_ptr = 0;
+            
+            // // TODO: Implement scrolling if keyboard_buffer_read_ptr >= VGA_HEIGHT
+            
+            // framebuffer_write((uint8_t)keyboard_buffer_read_ptr, (uint8_t)keyboard_buffer_write_ptr + 1, ' ', 0xF, 0x0);
+            // framebuffer_set_cursor((uint8_t)keyboard_buffer_read_ptr, (uint8_t)keyboard_buffer_write_ptr);
+            
+            // keyboard_driver_state.line_ready = true;
+
             keyboard_driver_state.keyboard_buffer[keyboard_driver_state.current_buffer_index] = '\0';
-            
-            keyboard_buffer_read_ptr++;
-            keyboard_buffer_write_ptr = 0;
-            
-            // TODO: Implement scrolling if keyboard_buffer_read_ptr >= VGA_HEIGHT
-            
-            framebuffer_write((uint8_t)keyboard_buffer_read_ptr, (uint8_t)keyboard_buffer_write_ptr + 1, ' ', 0xF, 0x0);
-            framebuffer_set_cursor((uint8_t)keyboard_buffer_read_ptr, (uint8_t)keyboard_buffer_write_ptr);
-            
+            console_putchar('\n');
             keyboard_driver_state.line_ready = true;
         }
         // --- Printable Character Handling ---
         else if (mapped_char != 0) { 
+            // if (keyboard_driver_state.current_buffer_index < KEYBOARD_BUFFER_SIZE - 1) {
+            //     keyboard_driver_state.keyboard_buffer[keyboard_driver_state.current_buffer_index] = mapped_char;
+            //     keyboard_driver_state.current_buffer_index++;
+                
+            //     framebuffer_write((uint8_t)keyboard_buffer_read_ptr, (uint8_t)keyboard_buffer_write_ptr, mapped_char, 0xF, 0x0);
+                
+            //     keyboard_buffer_write_ptr++;
+            //     if (keyboard_buffer_write_ptr >= VGA_WIDTH) {
+            //         keyboard_buffer_write_ptr = 0;
+            //         keyboard_buffer_read_ptr++;
+            //     }
+            //     framebuffer_write((uint8_t)keyboard_buffer_read_ptr, (uint8_t)keyboard_buffer_write_ptr + 1, ' ', 0xF, 0x0);
+            //     framebuffer_set_cursor((uint8_t)keyboard_buffer_read_ptr, (uint8_t)keyboard_buffer_write_ptr);
+            // }
+            // // Else: Buffer full, ignore character?
+
             if (keyboard_driver_state.current_buffer_index < KEYBOARD_BUFFER_SIZE - 1) {
                 keyboard_driver_state.keyboard_buffer[keyboard_driver_state.current_buffer_index] = mapped_char;
                 keyboard_driver_state.current_buffer_index++;
-                
-                framebuffer_write((uint8_t)keyboard_buffer_read_ptr, (uint8_t)keyboard_buffer_write_ptr, mapped_char, 0xF, 0x0);
-                
-                keyboard_buffer_write_ptr++;
-                if (keyboard_buffer_write_ptr >= VGA_WIDTH) {
-                    keyboard_buffer_write_ptr = 0;
-                    keyboard_buffer_read_ptr++;
-                }
-                framebuffer_write((uint8_t)keyboard_buffer_read_ptr, (uint8_t)keyboard_buffer_write_ptr + 1, ' ', 0xF, 0x0);
-                framebuffer_set_cursor((uint8_t)keyboard_buffer_read_ptr, (uint8_t)keyboard_buffer_write_ptr);
+                console_putchar(mapped_char);
             }
-            // Else: Buffer full, ignore character?
         }
 
     } else {
