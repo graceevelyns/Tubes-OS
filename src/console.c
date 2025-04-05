@@ -48,8 +48,10 @@ static void console_erase_cursor() {
 
 // --- Output ---
 
-// TODO: Implement Scrolling
 static void console_scroll() {
+    uint32_t line_size = VGA_WIDTH * FONT_HEIGHT;
+    memmove(VGA_MEMORY_ADDR, VGA_MEMORY_ADDR + line_size, VGA_MEMORY_SIZE - line_size);
+    memset(VGA_MEMORY_ADDR + VGA_MEMORY_SIZE - line_size, current_bg_color, line_size);
     cursor_row = CONSOLE_ROWS - 1;
 }
 
