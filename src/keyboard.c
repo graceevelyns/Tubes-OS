@@ -33,6 +33,16 @@ void keyboard_state_activate(void){
     if(!keyboard_driver_state.keyboard_input_on){
         activate_keyboard_interrupt();
         keyboard_driver_state.keyboard_input_on = true;
+
+        keyboard_driver_state.line_ready = false; 
+        keyboard_driver_state.current_buffer_index = 0; 
+        memset(keyboard_driver_state.keyboard_buffer, 0, KEYBOARD_BUFFER_SIZE); 
+
+        keyboard_buffer_read_ptr = 0;
+        keyboard_buffer_write_ptr = 0;
+        framebuffer_set_cursor(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr);
+
+        // keyboard_driver_state.read_extended_mode = false;
     }
 }
 
@@ -43,13 +53,33 @@ void keyboard_state_deactivate(void){
     }
 }
 
-void get_keyboard_buffer(char *buf){
-    if (buf == NULL)
-        return;
+bool get_keyboard_buffer(char *buf, size_t buf_size) {
+    if (keyboard_driver_state.keyboard_input_on && keyboard_driver_state.line_ready) {
+        size_t len_to_copy = 0;
+        while(len_to_copy < KEYBOARD_BUFFER_SIZE && keyboard_driver_state.keyboard_buffer[len_to_copy] != '\0') {
+            len_to_copy++;
+        }
 
-    memcpy(buf, keyboard_driver_state.keyboard_buffer, keyboard_driver_state.current_buffer_index + 1);
-    memset(keyboard_driver_state.keyboard_buffer, 0, KEYBOARD_BUFFER_SIZE);
-    keyboard_driver_state.current_buffer_index = 0;
+        if (len_to_copy + 1 <= buf_size) {
+            memcpy(buf, keyboard_driver_state.keyboard_buffer, len_to_copy + 1);
+            memset(keyboard_driver_state.keyboard_buffer, 0, KEYBOARD_BUFFER_SIZE);
+            keyboard_driver_state.line_ready = false;
+            return true;
+        } else {
+            // Error: Destination buffer too small
+            memset(keyboard_driver_state.keyboard_buffer, 0, KEYBOARD_BUFFER_SIZE);
+            keyboard_driver_state.line_ready = false;
+            if (buf_size > 0) buf[0] = '\0';
+            return false;
+        }
+    }
+    if (buf_size > 0) buf[0] = '\0';
+    return false;
+}
+
+void get_keyboard_cursor_position(uint8_t *row, uint8_t *col) {
+    if (row) *row = (uint8_t)keyboard_buffer_read_ptr;
+    if (col) *col = (uint8_t)keyboard_buffer_write_ptr;
 }
 
 void keyboard_isr(void) {
@@ -79,6 +109,7 @@ void keyboard_isr(void) {
             keyboard_buffer_write_ptr = 0;
             keyboard_buffer_read_ptr++;
             framebuffer_set_cursor(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr);
+            keyboard_driver_state.line_ready = true;
         }
 
     } else{

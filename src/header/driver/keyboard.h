@@ -32,6 +32,7 @@ extern const char keyboard_scancode_1_to_ascii_map[256];
 struct KeyboardDriverState {
     bool read_extended_mode;
     bool keyboard_input_on;
+    bool line_ready;
     char keyboard_buffer[KEYBOARD_BUFFER_SIZE];
     uint8_t current_buffer_index;
 } __attribute((packed));
@@ -46,7 +47,24 @@ void keyboard_state_activate(void);
 void keyboard_state_deactivate(void);
 
 // Get keyboard buffer value and flush the buffer - @param buf Pointer to char buffer
-void get_keyboard_buffer(char *buf);
+// void get_keyboard_buffer(char *buf);
+
+/**
+ * @brief Fetches a completed line from the keyboard buffer if ready (terminated by Enter).
+ *
+ * @param buf       Destination buffer to store the input line (including null terminator).
+ * @param buf_size  Size of the destination buffer.
+ * @return          true if a line was successfully retrieved, false otherwise (no new line ready or buffer too small).
+ */
+bool get_keyboard_buffer(char *buf, size_t buf_size);
+
+/**
+ * @brief Gets the current cursor position as tracked by the keyboard ISR.
+ *
+ * @param row Pointer to store the current row.
+ * @param col Pointer to store the current column.
+ */
+void get_keyboard_cursor_position(uint8_t *row, uint8_t *col);
 
 /* -- Keyboard Interrupt Service Routine -- */
 

@@ -14,20 +14,18 @@ void kernel_setup(void) {
     framebuffer_clear();
     framebuffer_set_cursor(0, 0);
    
-    int row = 0, col = 0;
     keyboard_state_activate();
+    char input_buffer[KEYBOARD_BUFFER_SIZE];
+    uint8_t current_prompt_row = 0;
+    uint8_t current_prompt_col = 0;
+
+    framebuffer_set_cursor(current_prompt_row, current_prompt_col);
+    
     while (true) {
-        char c;
-        get_keyboard_buffer(&c);
-        if (c) {
-            framebuffer_write(row, col, c, 0xF, 0);
-            if (col >= VGA_WIDTH) {
-                ++row;
-                col = 0;
-            } else {
-                ++col;
-            }
-           framebuffer_set_cursor(row, col);
+        if (get_keyboard_buffer(input_buffer, KEYBOARD_BUFFER_SIZE)) {
+            get_keyboard_cursor_position(&current_prompt_row, &current_prompt_col);
+            current_prompt_col++;
+            framebuffer_set_cursor(current_prompt_row, current_prompt_col); 
         }
     }
 }
