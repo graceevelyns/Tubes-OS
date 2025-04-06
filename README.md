@@ -1,3 +1,77 @@
 [![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/RYoGTaJ4)
-# Template Dasar IF2130 - 2025
-Template dasar untuk IF2130 - Sistem Operasi 2025
+# TUGAS BESAR SISTEM OPERASI - IF2130 
+> Milestone 0x00: Toolchain, Kernel, GDT
+
+> Milestone 0x01: Interrupt, Driver
+
+## Daftar Isi
+* [Deskripsi Singkat](#deskripsi-singkat)
+* [Requirements](#requirements)
+* [Cara Menjalankan Program](#cara-menjalankan-program)
+* [Anggota Kelompok](#anggota-kelompok)
+* [Acknowledgements](#acknowledgements)
+
+## Deskripsi Singkat 
+Dalam tugas besar ini, dibuat sebuah program sistem operasi pada arsitektur x86 32 bit dan dijalankan dalam pada emulator QEMU.
+
+### Milestone 0x00: Toolchain, Kernel, GDT
+
+
+### Milestone 0x01: Interrupt, Driver
+![](milestone0x01.gif)
+ 
+ ## Requirements
+ 1. [Netwide Assembler](https://www.nasm.us/)
+ 2. [GNU C Compiler](org/linux/man-pages/man1/gcc.1.html)
+ 3. [GNU Linker](https://linux.die.net/man/1/ld)
+ 4. [QEMU - System i386](https://www.qemu.org/docs/master/system/target-i386.html)
+ 5. [GNU Make](https://www.gnu.org/software/make/)
+ 6. [genisoimage](https://linux.die.net/man/1/genisoimage)
+ 7. [GDB](https://man7.org/linux/man-pages/man1/gdb.1.html)
+ 8. [Sistem Operasi Ubuntu 22.04](https://releases.ubuntu.com/jammy/)
+ 9. [Visual Studio Code](https://code.visualstudio.com/)
+ 
+ ## Cara Menjalankan Program
+ 1. Clone repository Github 
+ ```bash
+git clone https://github.com/labsister22/os-2025-keoshanyalahmitos.git
+ ```
+ 2. Install semua [requirements](#requirements) yang dibutuhkan untuk program ini
+ 3. Jalankan program dengan memasukkan perintah berikut di terminal pada root workspace directory:
+ ```bash
+ make run
+ ```
+ 
+ ## Anggota Kelompok
+<table>
+    <tr>
+        <td colspan="3", align = "center"><center>Kelompok: keOShanyalahmitOS</center></td>
+    </tr>
+    <tr>
+        <td>No.</td>
+        <td>Nama</td>
+        <td>NIM</td>
+    </tr>
+    <tr>
+        <td>1.</td>
+        <td>Nayla Zahira</td>
+        <td>13523079</td>
+    </tr>
+    <tr>
+        <td>2.</td>
+        <td>Grace Evelyn Simon</td>
+        <td>13523087</td>
+    </tr>
+    <tr>
+        <td>3.</td>
+        <td>Ahmad Ibrahim</td>
+        <td>13523089</td>
+    </tr>
+        <tr>
+        <td>4.</td>
+        <td>Karol Yangqian Poetracahya</td>
+        <td>13523093</td>
+    </tr>
+</table>
+
+---
