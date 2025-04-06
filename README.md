@@ -9,13 +9,13 @@
 * [Requirements](#requirements)
 * [Cara Menjalankan Program](#cara-menjalankan-program)
 * [Anggota Kelompok](#anggota-kelompok)
-* [Acknowledgements](#acknowledgements)
+* [Catatan untuk Developer](#catatan-untuk-developer)
 
 ## Deskripsi Singkat 
 Dalam tugas besar ini, dibuat sebuah program sistem operasi pada arsitektur x86 32 bit dan dijalankan dalam pada emulator QEMU.
 
 ### Milestone 0x00: Toolchain, Kernel, GDT
-
+![](milestone0x00.png)
 
 ### Milestone 0x01: Interrupt, Driver
 ![](milestone0x01.gif)
@@ -73,5 +73,20 @@ git clone https://github.com/labsister22/os-2025-keoshanyalahmitos.git
         <td>13523093</td>
     </tr>
 </table>
+
+## Catatan untuk Developer
+Saat ingin melakukan pengujian, pastikan untuk clean terlebih dahulu dengan perintah:
+```bash
+make clean
+```
+Kemudian, untuk melakukan build, gunakan perintah:
+```bash
+make build
+```
+Setelah itu, untuk menjalankan program, gunakan perintah:
+```bash
+make run
+```
+Catatan: `make run` akan melakukan build terlebih dahulu sebelum menjalankan program.
 
 ---
