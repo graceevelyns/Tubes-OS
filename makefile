@@ -22,7 +22,7 @@ run: all
 all: build
 build: iso
 clean:
-	rm -rf *.o *.iso $(OUTPUT_FOLDER)/kernel
+	rm -rf bin/*.o bin/*.iso $(OUTPUT_FOLDER)/kernel
 
 
 
@@ -33,7 +33,7 @@ kernel:
 	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/gdt.c -o $(OUTPUT_FOLDER)/gdt.o
 	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/stdlib/string.c -o $(OUTPUT_FOLDER)/string.o
 	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/portio.c -o $(OUTPUT_FOLDER)/portio.o
-	# $(CC) $(CFLAGS) $(SOURCE_FOLDER)/framebuffer.c -o $(OUTPUT_FOLDER)/framebuffer.o
+	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/framebuffer.c -o $(OUTPUT_FOLDER)/framebuffer.o
 	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/vga.c -o $(OUTPUT_FOLDER)/vga.o
 	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/console.c -o $(OUTPUT_FOLDER)/console.o
 	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/font.c -o $(OUTPUT_FOLDER)/font.o
