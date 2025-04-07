@@ -5,11 +5,8 @@
 #include "header/stdlib/string.h"   
 #include "header/font/font.h"   
 
-
-#define FONT_WIDTH 8
-#define FONT_HEIGHT 8
-#define CONSOLE_COLS (VGA_WIDTH / FONT_WIDTH)   
-#define CONSOLE_ROWS (VGA_HEIGHT / FONT_HEIGHT) 
+#define CONSOLE_COLS (VGA_WIDTH / font.Width)   
+#define CONSOLE_ROWS (VGA_HEIGHT / font.Height) 
 
 // State 
 static uint8_t cursor_row = 0;
@@ -25,7 +22,7 @@ static void console_draw_cursor() {
     uint16_t px = cursor_col * font_max_width;
     uint16_t py = cursor_row * font_height;
 
-    for (uint8_t y = 0; y < font_height; y++) {
+    for (uint8_t y = 0; y < font_height - 2; y++) {
         for (uint8_t x = 0; x < font_max_width / 2; x++) {
             vga_put_pixel(px + x, py + y, current_fg_color);
         }
@@ -49,7 +46,7 @@ static void console_erase_cursor() {
 // --- Output ---
 
 static void console_scroll() {
-    uint32_t line_size = VGA_WIDTH * FONT_HEIGHT;
+    uint32_t line_size = VGA_WIDTH * font.Height;
     memmove(VGA_MEMORY_ADDR, VGA_MEMORY_ADDR + line_size, VGA_MEMORY_SIZE - line_size);
     memset(VGA_MEMORY_ADDR + VGA_MEMORY_SIZE - line_size, current_bg_color, line_size);
     cursor_row = CONSOLE_ROWS - 1;
