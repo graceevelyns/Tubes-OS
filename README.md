@@ -18,7 +18,13 @@ Dalam tugas besar ini, dibuat sebuah program sistem operasi pada arsitektur x86 
 ![](milestone0x00.png)
 
 ### Milestone 0x01: Interrupt, Driver
-![](milestone0x01.gif)
+#### Iterasi pertama
+VGA mode 3h (80x25 text mode) - [Tag v0.1.2](https://github.com/labsister22/os-2025-keoshanyalahmitos/tree/v0.1.2)
+![](milestone0x01-iterasi1.gif)
+
+#### Iterasi kedua
+VGA mode 13h (320x200 256 color) - [Tag v0.1.3](https://github.com/labsister22/os-2025-keoshanyalahmitos/tree/v0.1.3)
+![](milestone0x01-iterasi2.gif)
  
  ## Requirements
  1. [Netwide Assembler](https://www.nasm.us/)
