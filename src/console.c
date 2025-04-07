@@ -22,7 +22,7 @@ static void console_draw_cursor() {
     uint16_t px = cursor_col * font_max_width;
     uint16_t py = cursor_row * font_height;
 
-    for (uint8_t y = 0; y < font_height; y++) {
+    for (uint8_t y = 0; y < font_height - 2; y++) {
         for (uint8_t x = 0; x < font_max_width / 2; x++) {
             vga_put_pixel(px + x, py + y, current_fg_color);
         }

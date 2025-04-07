@@ -14,10 +14,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //   1 $01 'uni0001'
 //	width 8, bbx 0, bby -1, bbw 8, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -34,10 +32,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //   3 $03 'uni0003'
 //	width 8, bbx 0, bby 0, bbw 7, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -54,10 +50,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //   5 $05 'uni0005'
 //	width 8, bbx 0, bby -1, bbw 7, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -74,10 +68,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //   7 $07 'uni0007'
 //	width 8, bbx 2, bby 1, bbw 4, bbh 4
-	_____,
 	_____,
 	_____,
 	_____,
@@ -94,10 +86,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //   9 $09 'uni0009'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 6
-	_____,
 	_____,
 	_____,
 	_____,
@@ -114,10 +104,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  11 $0b 'uni000B'
 //	width 8, bbx 0, bby -1, bbw 8, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -134,10 +122,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  13 $0d 'uni000D'
 //	width 8, bbx 0, bby -1, bbw 8, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -154,10 +140,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  15 $0f 'uni000F'
 //	width 8, bbx 0, bby -1, bbw 8, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -174,10 +158,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  17 $11 'uni0011'
 //	width 8, bbx 0, bby 0, bbw 7, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -194,10 +176,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  19 $13 'uni0013'
 //	width 8, bbx 2, bby 0, bbw 4, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -214,10 +194,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  21 $15 'uni0015'
 //	width 8, bbx 0, bby -1, bbw 8, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -234,10 +212,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  23 $17 'uni0017'
 //	width 8, bbx 0, bby -1, bbw 8, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -254,10 +230,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  25 $19 'uni0019'
 //	width 8, bbx 1, bby 0, bbw 5, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -274,10 +248,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  27 $1b 'uni001B'
 //	width 8, bbx 0, bby 1, bbw 7, bbh 5
-	_____,
 	_____,
 	_____,
 	_____,
@@ -294,10 +266,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  29 $1d 'uni001D'
 //	width 8, bbx 0, bby 1, bbw 8, bbh 5
-	_____,
 	_____,
 	_____,
 	_____,
@@ -314,10 +284,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  31 $1f 'uni001F'
 //	width 8, bbx 0, bby 1, bbw 7, bbh 5
-	_____,
 	_____,
 	_____,
 	_____,
@@ -334,7 +302,6 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  33 $21 'exclam'
 //	width 8, bbx 2, bby 0, bbw 3, bbh 7
 	_X___,
@@ -344,12 +311,10 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  34 $22 'quotedbl'
 //	width 8, bbx 2, bby 4, bbw 4, bbh 3
 	_X_X_,
 	_X_X_,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -364,7 +329,6 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  36 $24 'dollar'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
 	__X__,
@@ -374,14 +338,12 @@ static const unsigned char __font_bitmap__[] = {
 	_XXX_,
 	__X__,
 	_____,
-	_____,
 //  37 $25 'percent'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 6
 	_X__X,
 	___X_,
 	__X__,
 	_X__X,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -394,12 +356,10 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  39 $27 'quotesingle'
 //	width 8, bbx 2, bby 4, bbw 2, bbh 3
 	_X___,
 	_X___,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -414,7 +374,6 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  41 $29 'parenright'
 //	width 8, bbx 2, bby 0, bbw 3, bbh 7
 	_X___,
@@ -424,13 +383,11 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  42 $2a 'asterisk'
 //	width 8, bbx 0, bby 1, bbw 7, bbh 5
 	_X_X_,
 	__X__,
 	_X_X_,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -444,7 +401,6 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  44 $2c 'comma'
 //	width 8, bbx 2, bby -1, bbw 2, bbh 3
 	_____,
@@ -454,13 +410,11 @@ static const unsigned char __font_bitmap__[] = {
 	_X___,
 	_____,
 	_____,
-	_____,
 //  45 $2d 'hyphen'
 //	width 8, bbx 1, bby 3, bbw 6, bbh 1
 	_____,
 	_____,
 	_XXX_,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -474,14 +428,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  47 $2f 'slash'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 6
 	___X_,
 	__X__,
 	_X___,
 	X____,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -494,14 +446,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  49 $31 'one'
 //	width 8, bbx 1, bby 0, bbw 5, bbh 7
 	__X__,
 	_XX__,
 	__X__,
 	_XXX_,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -514,14 +464,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  51 $33 'three'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
 	_XXX_,
 	__X__,
 	___X_,
 	_XX__,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -534,14 +482,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  53 $35 'five'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
 	_XXX_,
 	_XX__,
 	___X_,
 	_XX__,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -554,14 +500,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  55 $37 'seven'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
 	_XXX_,
 	___X_,
 	__X__,
 	__X__,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -574,14 +518,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  57 $39 'nine'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
 	__X__,
 	_X_X_,
 	__XX_,
 	_XX__,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -594,7 +536,6 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  59 $3b 'semicolon'
 //	width 8, bbx 2, bby -1, bbw 2, bbh 7
 	_____,
@@ -604,14 +545,12 @@ static const unsigned char __font_bitmap__[] = {
 	_X___,
 	_____,
 	_____,
-	_____,
 //  60 $3c 'less'
 //	width 8, bbx 1, bby 0, bbw 4, bbh 7
 	_____,
 	__X__,
 	_X___,
 	__X__,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -624,14 +563,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  62 $3e 'greater'
 //	width 8, bbx 3, bby 0, bbw 4, bbh 7
 	_____,
 	_X___,
 	__X__,
 	_X___,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -644,14 +581,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  64 $40 'at'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
 	__XX_,
 	_X__X,
 	_X_X_,
 	__XX_,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -664,14 +599,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  66 $42 'B'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
 	_XX__,
 	_XXX_,
 	_X_X_,
 	_XX__,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -684,14 +617,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  68 $44 'D'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
 	_XX__,
 	_X_X_,
 	_X_X_,
 	_XX__,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -704,14 +635,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  70 $46 'F'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
 	_XXX_,
 	_X___,
 	_XX__,
 	_X___,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -724,14 +653,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  72 $48 'H'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
 	_X_X_,
 	_XXX_,
 	_X_X_,
 	_X_X_,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -744,14 +671,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  74 $4a 'J'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
 	_XXX_,
 	__X__,
 	__X__,
 	_X___,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -764,14 +689,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  76 $4c 'L'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
 	_X___,
 	_X___,
 	_X___,
 	_XXX_,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -784,14 +707,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  78 $4e 'N'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
 	_X__X,
 	_XX_X,
 	_X_XX,
 	_X__X,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -804,14 +725,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  80 $50 'P'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
 	_XX__,
 	_X_X_,
 	_XX__,
 	_X___,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -824,14 +743,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  82 $52 'R'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
 	_XX__,
 	_X_X_,
 	_XX__,
 	_X_X_,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -844,14 +761,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  84 $54 'T'
 //	width 8, bbx 1, bby 0, bbw 7, bbh 7
 	_XXX_,
 	__X__,
 	__X__,
 	__X__,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -864,14 +779,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  86 $56 'V'
 //	width 8, bbx 1, bby 0, bbw 7, bbh 7
 	_X_X_,
 	_X_X_,
 	_X_X_,
 	__X__,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -884,14 +797,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  88 $58 'X'
 //	width 8, bbx 1, bby 0, bbw 7, bbh 7
 	_X_X_,
 	__X__,
 	__X__,
 	_X_X_,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -904,14 +815,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  90 $5a 'Z'
 //	width 8, bbx 1, bby 0, bbw 7, bbh 7
 	_XX__,
 	__X__,
 	_X___,
 	_XX__,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -924,14 +833,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  92 $5c 'backslash'
 //	width 8, bbx 0, bby 0, bbw 7, bbh 7
 	X____,
 	_X___,
 	__X__,
 	___X_,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -944,12 +851,10 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  94 $5e 'asciicircum'
 //	width 8, bbx 0, bby 3, bbw 7, bbh 4
 	__X__,
 	_X_X_,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -964,10 +869,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  96 $60 'grave'
 //	width 8, bbx 3, bby 4, bbw 2, bbh 3
-	_____,
 	_____,
 	_____,
 	_____,
@@ -984,14 +887,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 //  98 $62 'b'
 //	width 8, bbx 1, bby 0, bbw 7, bbh 7
 	_X___,
 	_XX__,
 	_X_X_,
 	_XX__,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1004,14 +905,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 100 $64 'd'
 //	width 8, bbx 1, bby 0, bbw 7, bbh 7
 	___X_,
 	__XX_,
 	_X_X_,
 	__XX_,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1024,14 +923,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 102 $66 'f'
 //	width 8, bbx 2, bby 0, bbw 5, bbh 7
 	___X_,
 	__X__,
 	_XXX_,
 	__X__,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1044,14 +941,12 @@ static const unsigned char __font_bitmap__[] = {
 	___X_,
 	__X__,
 	_____,
-	_____,
 // 104 $68 'h'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
 	_X___,
 	_XX__,
 	_X_X_,
 	_X_X_,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1064,7 +959,6 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 106 $6a 'j'
 //	width 8, bbx 1, bby -1, bbw 6, bbh 8
 	__X__,
@@ -1074,14 +968,12 @@ static const unsigned char __font_bitmap__[] = {
 	__X__,
 	_X___,
 	_____,
-	_____,
 // 107 $6b 'k'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
 	_X___,
 	_X_X_,
 	_XX__,
 	_X_X_,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1094,14 +986,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 109 $6d 'm'
 //	width 8, bbx 1, bby 0, bbw 7, bbh 5
 	_____,
 	XXXX_,
 	X_X_X,
 	X_X_X,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1114,14 +1004,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 111 $6f 'o'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 5
 	_____,
 	__XX_,
 	_X_X_,
 	_XX__,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1134,7 +1022,6 @@ static const unsigned char __font_bitmap__[] = {
 	_X___,
 	_____,
 	_____,
-	_____,
 // 113 $71 'q'
 //	width 8, bbx 1, bby -1, bbw 6, bbh 6
 	_____,
@@ -1144,14 +1031,12 @@ static const unsigned char __font_bitmap__[] = {
 	___X_,
 	_____,
 	_____,
-	_____,
 // 114 $72 'r'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 5
 	_____,
 	_XX__,
 	_X___,
 	_X___,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1164,14 +1049,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 116 $74 't'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
 	__X__,
 	_XXX_,
 	__X__,
 	__X__,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1184,14 +1067,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 118 $76 'v'
 //	width 8, bbx 1, bby 0, bbw 7, bbh 5
 	_____,
 	_X_X_,
 	_X_X_,
 	__X__,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1204,14 +1085,12 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 120 $78 'x'
 //	width 8, bbx 1, bby 0, bbw 5, bbh 5
 	_____,
 	_X_X_,
 	__X__,
 	_X_X_,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1224,14 +1103,12 @@ static const unsigned char __font_bitmap__[] = {
 	___X_,
 	__X__,
 	_____,
-	_____,
 // 122 $7a 'z'
 //	width 8, bbx 1, bby 0, bbw 5, bbh 5
 	_____,
 	_XX__,
 	__X__,
 	__XX_,
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1244,7 +1121,6 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 124 $7c 'bar'
 //	width 8, bbx 3, bby 0, bbw 1, bbh 7
 	_X___,
@@ -1252,7 +1128,6 @@ static const unsigned char __font_bitmap__[] = {
 	_X___,
 	_X___,
 	_X___,
-	_____,
 	_____,
 	_____,
 // 125 $7d 'braceright'
@@ -1264,10 +1139,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 126 $7e 'asciitilde'
 //	width 8, bbx 1, bby 5, bbw 6, bbh 2
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1284,10 +1157,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 128 $80 'Euro'
 //	width 8, bbx 1, bby -1, bbw 6, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1304,10 +1175,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 130 $82 'quotesinglbase'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1324,10 +1193,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 132 $84 'quotedblbase'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1344,10 +1211,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 134 $86 'dagger'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1364,10 +1229,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 136 $88 'circumflex'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1384,10 +1247,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 138 $8a 'Scaron'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1404,10 +1265,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 140 $8c 'OE'
 //	width 8, bbx 0, bby 0, bbw 7, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1424,10 +1283,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 142 $8e 'Zcaron'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1444,10 +1301,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 144 $90 'NameMe.144'
 //	width 8, bbx 1, bby 0, bbw 5, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1464,10 +1319,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 146 $92 'quoteright'
 //	width 8, bbx 1, bby 0, bbw 7, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1484,10 +1337,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 148 $94 'quotedblright'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 6
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1504,10 +1355,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 150 $96 'endash'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1524,10 +1373,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 152 $98 'tilde'
 //	width 8, bbx 1, bby -1, bbw 6, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1544,10 +1391,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 154 $9a 'scaron'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1564,10 +1409,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 156 $9c 'oe'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1584,10 +1427,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 158 $9e 'zcaron'
 //	width 8, bbx 0, bby -1, bbw 8, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1604,10 +1445,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 160 $a0 'uni00A0'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1624,10 +1463,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 162 $a2 'cent'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1644,10 +1481,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 164 $a4 'currency'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1664,10 +1499,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 166 $a6 'brokenbar'
 //	width 8, bbx 1, bby 1, bbw 6, bbh 6
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1684,10 +1517,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 168 $a8 'dieresis'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1704,10 +1535,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 170 $aa 'ordfeminine'
 //	width 8, bbx 1, bby 1, bbw 6, bbh 3
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1724,10 +1553,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 172 $ac 'logicalnot'
 //	width 8, bbx 0, bby -1, bbw 8, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1744,10 +1571,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 174 $ae 'registered'
 //	width 8, bbx 1, bby 1, bbw 6, bbh 5
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1764,10 +1589,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 176 $b0 'degree'
 //	width 8, bbx 0, bby -1, bbw 7, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1784,10 +1607,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 178 $b2 'uni00B2'
 //	width 8, bbx 0, bby -1, bbw 8, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1804,10 +1625,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 180 $b4 'acute'
 //	width 8, bbx 0, bby -1, bbw 4, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1824,10 +1643,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 182 $b6 'paragraph'
 //	width 8, bbx 0, bby -1, bbw 6, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1844,10 +1661,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 184 $b8 'cedilla'
 //	width 8, bbx 0, bby -1, bbw 4, bbh 6
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1864,10 +1679,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 186 $ba 'ordmasculine'
 //	width 8, bbx 3, bby -1, bbw 3, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1884,10 +1697,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 188 $bc 'onequarter'
 //	width 8, bbx 0, bby 2, bbw 6, bbh 5
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1904,10 +1715,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 190 $be 'threequarters'
 //	width 8, bbx 0, bby 2, bbw 4, bbh 5
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1924,10 +1733,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 192 $c0 'Agrave'
 //	width 8, bbx 3, bby 2, bbw 5, bbh 5
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1944,10 +1751,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 194 $c2 'Acircumflex'
 //	width 8, bbx 0, bby -1, bbw 8, bbh 4
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1964,10 +1769,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 196 $c4 'Adieresis'
 //	width 8, bbx 0, bby 2, bbw 8, bbh 1
-	_____,
 	_____,
 	_____,
 	_____,
@@ -1984,10 +1787,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 198 $c6 'AE'
 //	width 8, bbx 3, bby -1, bbw 5, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2004,10 +1805,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 200 $c8 'Egrave'
 //	width 8, bbx 3, bby 2, bbw 5, bbh 5
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2024,10 +1823,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 202 $ca 'Ecircumflex'
 //	width 8, bbx 0, bby 2, bbw 8, bbh 5
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2044,10 +1841,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 204 $cc 'Igrave'
 //	width 8, bbx 3, bby -1, bbw 5, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2064,10 +1859,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 206 $ce 'Icircumflex'
 //	width 8, bbx 0, bby -1, bbw 8, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2084,10 +1877,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 208 $d0 'Eth'
 //	width 8, bbx 0, bby 2, bbw 8, bbh 5
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2104,10 +1895,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 210 $d2 'Ograve'
 //	width 8, bbx 0, bby -1, bbw 8, bbh 4
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2124,10 +1913,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 212 $d4 'Ocircumflex'
 //	width 8, bbx 3, bby 2, bbw 5, bbh 5
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2144,10 +1931,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 214 $d6 'Odieresis'
 //	width 8, bbx 3, bby -1, bbw 5, bbh 4
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2164,10 +1949,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 216 $d8 'Oslash'
 //	width 8, bbx 0, bby -1, bbw 8, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2184,10 +1967,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 218 $da 'Uacute'
 //	width 8, bbx 3, bby -1, bbw 5, bbh 4
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2204,10 +1985,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 220 $dc 'Udieresis'
 //	width 8, bbx 0, bby -1, bbw 8, bbh 4
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2224,10 +2003,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 222 $de 'Thorn'
 //	width 8, bbx 4, bby -1, bbw 4, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2244,10 +2021,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 224 $e0 'agrave'
 //	width 8, bbx 1, bby 0, bbw 7, bbh 5
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2264,10 +2039,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 226 $e2 'acircumflex'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 6
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2284,10 +2057,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 228 $e4 'adieresis'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2304,10 +2075,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 230 $e6 'ae'
 //	width 8, bbx 0, bby -1, bbw 7, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2324,10 +2093,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 232 $e8 'egrave'
 //	width 8, bbx 1, bby -1, bbw 5, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2344,10 +2111,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 234 $ea 'ecircumflex'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2364,10 +2129,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 236 $ec 'igrave'
 //	width 8, bbx 0, bby 1, bbw 8, bbh 5
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2384,10 +2147,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 238 $ee 'icircumflex'
 //	width 8, bbx 2, bby 0, bbw 4, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2404,10 +2165,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 240 $f0 'eth'
 //	width 8, bbx 1, bby 1, bbw 6, bbh 5
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2424,10 +2183,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 242 $f2 'ograve'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2444,10 +2201,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 244 $f4 'ocircumflex'
 //	width 8, bbx 3, bby -1, bbw 4, bbh 8
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2464,10 +2219,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 246 $f6 'odieresis'
 //	width 8, bbx 1, bby 0, bbw 6, bbh 7
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2484,10 +2237,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 248 $f8 'oslash'
 //	width 8, bbx 1, bby 3, bbw 4, bbh 4
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2504,10 +2255,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 250 $fa 'uacute'
 //	width 8, bbx 3, bby 2, bbw 2, bbh 1
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2524,10 +2273,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 252 $fc 'udieresis'
 //	width 8, bbx 1, bby 2, bbw 5, bbh 5
-	_____,
 	_____,
 	_____,
 	_____,
@@ -2544,7 +2291,6 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 254 $fe 'thorn'
 //	width 8, bbx 2, bby 1, bbw 4, bbh 4
 	_____,
@@ -2554,10 +2300,8 @@ static const unsigned char __font_bitmap__[] = {
 	_____,
 	_____,
 	_____,
-	_____,
 // 255 $ff 'ydieresis'
 //	width 8, bbx 7, bby -1, bbw 1, bbh 1
-	_____,
 	_____,
 	_____,
 	_____,
@@ -3089,7 +2833,7 @@ static const unsigned short __font_index__[] = {
 
 	/// bitmap font structure
 const struct bitmap_font font = {
-	.Width = 5, .Height = 8,
+	.Width = 5, .Height = 7,
 	.Chars = 256,
 	.Widths = __font_widths__,
 	.Index = __font_index__,
