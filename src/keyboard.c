@@ -117,6 +117,7 @@ void keyboard_isr(void) {
             
             keyboard_buffer_read_ptr++;
             keyboard_buffer_write_ptr = 0;
+            keyboard_driver_state.current_buffer_index = 0;
             
             // TODO: Implement scrolling if keyboard_buffer_read_ptr >= VGA_HEIGHT
             
