@@ -372,55 +372,135 @@ void deallocate_node(uint32_t inode) {
 }
 
 void deallocate_blocks(uint32_t *block_pointers, uint32_t blocks_count) {
+    if (blocks_count == 0) {
+        return;
+    }
+    
     uint8_t block_bitmap[BLOCK_SIZE];
-    uint32_t last_bgd = 0;
-    bool bgd_loaded = false;
+    uint32_t last_bgd = UINT32_MAX;
+    bool bitmap_dirty = false;
+    uint32_t blocks_freed = 0;
 
-    for (uint32_t i = 0; i < blocks_count && i < 12; i++) {
-        if (block_pointers[i] != 0) {
-            last_bgd = deallocate_block(&block_pointers[i], 1, block_bitmap, 0, &last_bgd, bgd_loaded);
-            bgd_loaded = true;
-        }
-    }
-
-    if (blocks_count > 12 && block_pointers[12] != 0) {
-        uint32_t indirect_blocks[BLOCK_SIZE/sizeof(uint32_t)];
-        read_blocks(indirect_blocks, block_pointers[12], 1);
+    for (uint32_t i = 0; i < 12 && blocks_freed < blocks_count; i++) {
+        if (block_pointers[i] == 0) continue;
         
-        uint32_t remaining = blocks_count - 12;
-        uint32_t to_free = (remaining < BLOCK_SIZE/sizeof(uint32_t)) ? 
-                          remaining : BLOCK_SIZE/sizeof(uint32_t);
+        uint32_t bgd_index = block_pointers[i] / BLOCKS_PER_GROUP;
+        uint32_t local_block = block_pointers[i] % BLOCKS_PER_GROUP;
         
-        last_bgd = deallocate_block(indirect_blocks, to_free, block_bitmap, 1, &last_bgd, bgd_loaded);
-        deallocate_block(&block_pointers[12], 1, block_bitmap, 0, &last_bgd, true);
-    }
-}
-
-uint32_t deallocate_block(uint32_t *locations, uint32_t blocks, 
-                         uint8_t *bitmap, uint32_t depth, 
-                         uint32_t *last_bgd, bool bgd_loaded) {
-    for (uint32_t i = 0; i < blocks; i++) {
-        if (locations[i] == 0) continue;
-        
-        uint32_t bgd_index = locations[i] / BLOCKS_PER_GROUP;
-        if (bgd_index != *last_bgd || !bgd_loaded) {
-            read_blocks(bitmap, bgd_table.table[bgd_index].bg_block_bitmap, 1);
-            *last_bgd = bgd_index;
-            bgd_loaded = true;
+        if (last_bgd != bgd_index || !bitmap_dirty) {
+            if (last_bgd != UINT32_MAX && bitmap_dirty) {
+                write_blocks(block_bitmap, bgd_table.table[last_bgd].bg_block_bitmap, 1);
+            }
+            
+            read_blocks(block_bitmap, bgd_table.table[bgd_index].bg_block_bitmap, 1);
+            last_bgd = bgd_index;
+            bitmap_dirty = true;
         }
         
-        uint32_t local_block = locations[i] % BLOCKS_PER_GROUP;
-        bitmap[local_block/8] &= ~(1 << (local_block%8));
+        block_bitmap[local_block/8] &= ~(1 << (local_block%8));
         
-        write_blocks(bitmap, bgd_table.table[bgd_index].bg_block_bitmap, 1);
         bgd_table.table[bgd_index].bg_free_blocks_count++;
         superblock.s_free_blocks_count++;
         
-        locations[i] = 0;
+        block_pointers[i] = 0;
+        blocks_freed++;
+    }
+    
+    if (blocks_freed < blocks_count && block_pointers[12] != 0) {
+        uint32_t indirect_block = block_pointers[12];
+        uint32_t indirect_entries[BLOCK_SIZE / sizeof(uint32_t)];
+        
+        read_blocks(indirect_entries, indirect_block, 1);
+        
+        for (uint32_t i = 0; i < BLOCK_SIZE / sizeof(uint32_t) && blocks_freed < blocks_count; i++) {
+            if (indirect_entries[i] == 0) continue;
+            
+            uint32_t bgd_index = indirect_entries[i] / BLOCKS_PER_GROUP;
+            uint32_t local_block = indirect_entries[i] % BLOCKS_PER_GROUP;
+            
+            if (last_bgd != bgd_index || !bitmap_dirty) {
+                if (last_bgd != UINT32_MAX && bitmap_dirty) {
+                    write_blocks(block_bitmap, bgd_table.table[last_bgd].bg_block_bitmap, 1);
+                }
+                
+                read_blocks(block_bitmap, bgd_table.table[bgd_index].bg_block_bitmap, 1);
+                last_bgd = bgd_index;
+                bitmap_dirty = true;
+            }
+            
+            block_bitmap[local_block/8] &= ~(1 << (local_block%8));
+            bgd_table.table[bgd_index].bg_free_blocks_count++;
+            superblock.s_free_blocks_count++;
+            
+            indirect_entries[i] = 0;
+            blocks_freed++;
+        }
+        
+        uint32_t bgd_index = indirect_block / BLOCKS_PER_GROUP;
+        uint32_t local_block = indirect_block % BLOCKS_PER_GROUP;
+        
+        if (last_bgd != bgd_index || !bitmap_dirty) {
+            if (last_bgd != UINT32_MAX && bitmap_dirty) {
+                write_blocks(block_bitmap, bgd_table.table[last_bgd].bg_block_bitmap, 1);
+            }
+            
+            read_blocks(block_bitmap, bgd_table.table[bgd_index].bg_block_bitmap, 1);
+            last_bgd = bgd_index;
+            bitmap_dirty = true;
+        }
+        
+        block_bitmap[local_block/8] &= ~(1 << (local_block%8));
+        
+        bgd_table.table[bgd_index].bg_free_blocks_count++;
+        superblock.s_free_blocks_count++;
+        
+        block_pointers[12] = 0;
+    }
+    
+    if (last_bgd != UINT32_MAX && bitmap_dirty) {
+        write_blocks(block_bitmap, bgd_table.table[last_bgd].bg_block_bitmap, 1);
     }
     
     write_blocks(&bgd_table, 2, 1);
     write_blocks(&superblock, 1, 1);
+}
+
+uint32_t deallocate_block(uint32_t *locations, uint32_t blocks, struct BlockBuffer *bitmap, uint32_t depth, uint32_t *last_bgd, bool bgd_loaded) {
+    for (uint32_t i = 0; i < blocks; i++) {
+        if (locations[i] == 0) continue;
+        uint32_t bgd_index = locations[i] / BLOCKS_PER_GROUP;
+        uint32_t local_block = locations[i] % BLOCKS_PER_GROUP;
+        
+        if (bgd_index != *last_bgd || !bgd_loaded) {
+            if (*last_bgd != UINT32_MAX && bgd_loaded) {
+                write_blocks(bitmap, bgd_table.table[*last_bgd].bg_block_bitmap, 1);
+            }            
+            read_blocks(bitmap, bgd_table.table[bgd_index].bg_block_bitmap, 1);
+            *last_bgd = bgd_index;
+            bgd_loaded = true;
+        }
+        if (!(bitmap->buf[local_block/8] & (1 << (local_block%8)))) {
+            continue;
+        }
+        
+        bitmap->buf[local_block/8] &= ~(1 << (local_block%8));
+        bgd_table.table[bgd_index].bg_free_blocks_count++;
+        superblock.s_free_blocks_count++;
+        
+        if (depth > 0) {
+            uint32_t child_blocks[BLOCK_SIZE / sizeof(uint32_t)];
+            read_blocks(child_blocks, locations[i], 1);
+            deallocate_block(child_blocks, BLOCK_SIZE / sizeof(uint32_t), bitmap, depth - 1, last_bgd, bgd_loaded);
+        }
+        locations[i] = 0;
+    }
+    
+    if (*last_bgd != UINT32_MAX && bgd_loaded) {
+        write_blocks(bitmap, bgd_table.table[*last_bgd].bg_block_bitmap, 1);
+    }
+    write_blocks(&bgd_table, 2, 1);
+    write_blocks(&superblock, 1, 1);
+    
     return *last_bgd;
 }
 
