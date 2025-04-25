@@ -7,6 +7,7 @@
 
 static struct EXT2Superblock superblock;
 static struct EXT2BlockGroupDescriptorTable bgd_table;
+static struct BlockBuffer block_buffer;
 
 const uint8_t fs_signature[BLOCK_SIZE] = {
     'C', 'o', 'u', 'r', 's', 'e', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ',  ' ',
@@ -19,7 +20,7 @@ const uint8_t fs_signature[BLOCK_SIZE] = {
 };
 
 char *get_entry_name(void *entry) {
-    return (char *)((struct EXT2DirectoryEntry *)entry + 1);
+    return entry + sizeof(struct EXT2DirectoryEntry);
 }
 
 struct EXT2DirectoryEntry *get_directory_entry(void *ptr, uint32_t offset) {
@@ -44,11 +45,11 @@ uint32_t get_dir_first_child_offset(void *ptr) {
 }
 
 uint32_t inode_to_bgd(uint32_t inode) {
-    return (inode - 1) / INODES_PER_GROUP;
+    return (inode - 1u) / INODES_PER_GROUP;
 }
 
 uint32_t inode_to_local(uint32_t inode) {
-    return (inode - 1) % INODES_PER_GROUP;
+    return (inode - 1u) % INODES_PER_GROUP;
 }
 
 void init_directory_table(struct EXT2Inode *node, uint32_t inode, uint32_t parent_inode) {
@@ -76,28 +77,28 @@ void init_directory_table(struct EXT2Inode *node, uint32_t inode, uint32_t paren
     node->i_mode = EXT2_S_IFDIR;
     node->i_blocks = 1;
     allocate_node_blocks(buffer, node, inode_to_bgd(inode));
+    sync_node(node, inode);
 }
 
 bool is_empty_storage(void) {
-    uint16_t magic;
-    read_blocks(&magic, BOOT_SECTOR, 1);
-    return magic != EXT2_SUPER_MAGIC;
+    read_blocks(&block_buffer, BOOT_SECTOR, 1);
+    return memcmp(&block_buffer, fs_signature, BLOCK_SIZE);
 }
 
 void create_ext2(void) {
-    struct EXT2Superblock super = {
-        .s_inodes_count = INODES_PER_GROUP * GROUPS_COUNT,
-        .s_blocks_count = DISK_SPACE / BLOCK_SIZE,
-        .s_free_blocks_count = (DISK_SPACE / BLOCK_SIZE) - 10,
-        .s_free_inodes_count = (INODES_PER_GROUP * GROUPS_COUNT) - 1,
-        .s_first_data_block = 1,
-        .s_first_ino = 1,
-        .s_blocks_per_group = BLOCKS_PER_GROUP,
-        .s_inodes_per_group = INODES_PER_GROUP,
-        .s_magic = EXT2_SUPER_MAGIC
-    };
+    write_blocks(fs_signature, BOOT_SECTOR, 1);
+
+    superblock.s_inodes_count = INODES_PER_GROUP * GROUPS_COUNT;
+    superblock.s_blocks_count = DISK_SPACE / BLOCK_SIZE;
+    superblock.s_free_blocks_count = (DISK_SPACE / BLOCK_SIZE) - 10;
+    superblock.s_free_inodes_count = (INODES_PER_GROUP * GROUPS_COUNT) - 1;
+    superblock.s_first_data_block = 1;
+    superblock.s_first_ino = 1;
+    superblock.s_blocks_per_group = BLOCKS_PER_GROUP;
+    superblock.s_inodes_per_group = INODES_PER_GROUP;
+    superblock.s_magic = EXT2_SUPER_MAGIC;
     
-    write_blocks(&super, 1, 1);
+    write_blocks(&superblock, 1, 1);
     
     struct EXT2BlockGroupDescriptorTable bgdt;
     for (unsigned int i = 0; i < GROUPS_COUNT; i++) {
