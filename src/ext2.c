@@ -20,7 +20,14 @@ const uint8_t fs_signature[BLOCK_SIZE] = {
 };
 
 
+
+
+
 /* ====================== UTILITY FUNCTIONS ====================== */
+
+
+
+
 
 static uint32_t allocate_block(uint32_t preferred_bgd) {
     for (uint32_t bgd_index = preferred_bgd; bgd_index < GROUPS_COUNT; bgd_index++) {
@@ -63,6 +70,18 @@ static int read_inode(struct EXT2Inode *inode, uint32_t inode_num) {
     return 0;
 }
 
+
+
+
+
+/**
+ *  REGULAR function
+ */
+
+
+
+
+
 char *get_entry_name(void *entry) {
     return entry + sizeof(struct EXT2DirectoryEntry);
 }
@@ -87,6 +106,17 @@ uint32_t get_dir_first_child_offset(void *ptr) {
     struct EXT2DirectoryEntry *second = get_next_directory_entry(first);
     return second->rec_len + first->rec_len;
 }
+
+
+
+
+
+/* =================== MAIN FUNCTION OF EXT32 FILESYSTEM ============================*/
+
+
+
+
+
 
 uint32_t inode_to_bgd(uint32_t inode) {
     return (inode - 1u) / INODES_PER_GROUP;
@@ -131,6 +161,7 @@ bool is_empty_storage(void) {
 
 void create_ext2(void) {
     write_blocks(fs_signature, BOOT_SECTOR, 1);
+    return;
 
     superblock.s_inodes_count = INODES_PER_GROUP * GROUPS_COUNT;
     superblock.s_blocks_count = DISK_SPACE / BLOCK_SIZE;
@@ -198,7 +229,16 @@ bool is_directory_empty(uint32_t inode) {
     return first_child->inode == 0;
 }
 
-/* ====================== CRUD FUNCTIONS ====================== */
+
+
+
+
+/* =============================== CRUD FUNC ======================================== */
+
+
+
+
+
 
 int8_t read_directory(struct EXT2DriverRequest *request) {
     struct EXT2Inode parent_inode;
@@ -270,147 +310,147 @@ int8_t read(struct EXT2DriverRequest request) {
     return 3;
 }
 
-int8_t write(struct EXT2DriverRequest *request) {
-    int8_t retval = resolve_path(request);
-    if (retval != 0)
-      // invalid parent folder
-      return 2;
-    uint32_t bgd = inode_to_bgd(request->parent_inode);
-    uint32_t local_idx = inode_to_local(request->parent_inode);
+// int8_t write(struct EXT2DriverRequest *request) {
+//     int8_t retval = resolve_path(request);
+//     if (retval != 0)
+//       // invalid parent folder
+//       return 2;
+//     uint32_t bgd = inode_to_bgd(request->parent_inode);
+//     uint32_t local_idx = inode_to_local(request->parent_inode);
 
-    struct EXT2InodeTable inode_table_buf;
+//     struct EXT2InodeTable inode_table_buf;
   
-    // get node corresponding to request->inode
-    read_blocks(&inode_table_buf, bgd_table.table[bgd].bg_inode_table, INODES_TABLE_BLOCK_COUNT);
+//     // get node corresponding to request->inode
+//     read_blocks(&inode_table_buf, bgd_table.table[bgd].bg_inode_table, INODES_TABLE_BLOCK_COUNT);
   
-    struct EXT2INode *node = &inode_table_buf.table[local_idx];
+//     struct EXT2INode *node = &inode_table_buf.table[local_idx];
   
-    if (node != EXT2_S_IFDIR)
-    {
-      // parent folder invalid
-      return 2;
-    }
+//     if (node != EXT2_S_IFDIR)
+//     {
+//       // parent folder invalid
+//       return 2;
+//     }
   
-    uint32_t block_num = node->block[0];
+//     uint32_t block_num = node->block[0];
   
-    // read the directory entry
-    struct BlockBuffer block;
-    read_blocks(&block, block_num, 1);
+//     // read the directory entry
+//     struct BlockBuffer block;
+//     read_blocks(&block, block_num, 1);
   
-    // get the first children entry
-    uint32_t offset = get_directory_first_child_offset(&block);
-    struct EXT2DirectoryEntry *entry = get_directory_entry(&block, offset);
+//     // get the first children entry
+//     uint32_t offset = get_directory_first_child_offset(&block);
+//     struct EXT2DirectoryEntry *entry = get_directory_entry(&block, offset);
   
-    uint16_t space_needed = get_directory_record_length(request->name_len);
+//     uint16_t space_needed = get_directory_record_length(request->name_len);
   
-    // need space for last item to be pointer to next directory table, so maximum space in block will be this
-    uint16_t space_total = BLOCK_SIZE - get_directory_record_length(0);
+//     // need space for last item to be pointer to next directory table, so maximum space in block will be this
+//     uint16_t space_total = BLOCK_SIZE - get_directory_record_length(0);
   
-    bool found = FALSE;
+//     bool found = FALSE;
   
-    // search for space in directory
-    while (!found)
-    {
-      if (entry->file_type == EXT2_FT_NEXT)
-      {
-        // continue to next directory table list
-        block_num = entry->inode;
-        read_blocks(&block, block_num, 1);
-        offset = 0;
-        entry = get_directory_entry(&block, offset);
-        continue;
-      }
-      if (entry->inode != 0)
-      {
-        if (is_directory_entry_same(entry, *request, TRUE) || is_directory_entry_same(entry, *request, FALSE))
-        {
-          // folder / file already exist
-          return 1;
-        }
-        // get next linked list item
-        offset += entry->rec_len;
-        entry = get_directory_entry(&block, offset);
-        continue;
-      }
+//     // search for space in directory
+//     while (!found)
+//     {
+//       if (entry->file_type == EXT2_FT_NEXT)
+//       {
+//         // continue to next directory table list
+//         block_num = entry->inode;
+//         read_blocks(&block, block_num, 1);
+//         offset = 0;
+//         entry = get_directory_entry(&block, offset);
+//         continue;
+//       }
+//       if (entry->inode != 0)
+//       {
+//         if (is_directory_entry_same(entry, *request, TRUE) || is_directory_entry_same(entry, *request, FALSE))
+//         {
+//           // folder / file already exist
+//           return 1;
+//         }
+//         // get next linked list item
+//         offset += entry->rec_len;
+//         entry = get_directory_entry(&block, offset);
+//         continue;
+//       }
   
-      // directory entry is available
-      if (offset + space_needed <= space_total)
-      {
-        // can be used
-        found = TRUE;
-      }
-      else
-      {
-        // allocate new directory table
-        uint32_t next_block;
-        uint32_t found_count = 0;
-        search_blocks(bgd, &next_block, 1, &found_count);
+//       // directory entry is available
+//       if (offset + space_needed <= space_total)
+//       {
+//         // can be used
+//         found = TRUE;
+//       }
+//       else
+//       {
+//         // allocate new directory table
+//         uint32_t next_block;
+//         uint32_t found_count = 0;
+//         search_blocks(bgd, &next_block, 1, &found_count);
   
-        if (found_count == 0)
-        {
-          // not found any block available
-          return -1;
-        }
+//         if (found_count == 0)
+//         {
+//           // not found any block available
+//           return -1;
+//         }
   
-        entry->inode = next_block;
-        entry->name_len = 0;
-        entry->rec_len = get_directory_record_length(0);
-        entry->file_type = EXT2_FT_NEXT;
+//         entry->inode = next_block;
+//         entry->name_len = 0;
+//         entry->rec_len = get_directory_record_length(0);
+//         entry->file_type = EXT2_FT_NEXT;
   
-        // update prev linked list directory
-        write_blocks(&block, block_num, 1);
+//         // update prev linked list directory
+//         write_blocks(&block, block_num, 1);
   
-        // load new directory table
-        read_blocks(&block, next_block, 1);
-        found = TRUE;
-        block_num = next_block;
-        offset = 0;
-        entry = get_directory_entry(block.buf, 0);
-      }
-    }
+//         // load new directory table
+//         read_blocks(&block, next_block, 1);
+//         found = TRUE;
+//         block_num = next_block;
+//         offset = 0;
+//         entry = get_directory_entry(block.buf, 0);
+//       }
+//     }
   
-    // yey got em
-    struct EXT2INode new_node;
-    uint32_t new_inode = allocate_node();
-    entry->inode = new_inode;
-    // + 1 to also store null terminator if exist
-    memcpy(get_entry_name(entry), request->name, request->name_len + 1);
-    entry->name_len = request->name_len;
-    entry->rec_len = get_directory_record_length(entry->name_len);
+//     // yey got em
+//     struct EXT2INode new_node;
+//     uint32_t new_inode = allocate_node();
+//     entry->inode = new_inode;
+//     // + 1 to also store null terminator if exist
+//     memcpy(get_entry_name(entry), request->name, request->name_len + 1);
+//     entry->name_len = request->name_len;
+//     entry->rec_len = get_directory_record_length(entry->name_len);
   
-    // shift linked list terminator
-    get_next_directory_entry(entry)->inode = 0;
+//     // shift linked list terminator
+//     get_next_directory_entry(entry)->inode = 0;
   
-    if (request->buffer_size == 0)
-    {
-      // create folder
-      entry->file_type = EXT2_FT_DIR;
-      init_directory_table(&new_node, new_inode, request->inode);
-      request->inode = new_inode;
-    }
-    else
-    {
-      request->inode = new_inode;
-      entry->file_type = EXT2_FT_REG_FILE;
-      new_node.mode = EXT2_S_IFREG;
-      new_node.size_low = request->buffer_size;
-      new_node.size_high = 0;
+//     if (request->buffer_size == 0)
+//     {
+//       // create folder
+//       entry->file_type = EXT2_FT_DIR;
+//       init_directory_table(&new_node, new_inode, request->inode);
+//       request->inode = new_inode;
+//     }
+//     else
+//     {
+//       request->inode = new_inode;
+//       entry->file_type = EXT2_FT_REG_FILE;
+//       new_node.mode = EXT2_S_IFREG;
+//       new_node.size_low = request->buffer_size;
+//       new_node.size_high = 0;
   
-      // CMOS
-      new_node.mtime = new_node.ctime = new_node.atime = get_timestamp();
-      new_node.dtime = 0;
+//       // CMOS
+//       new_node.mtime = new_node.ctime = new_node.atime = get_timestamp();
+//       new_node.dtime = 0;
   
-      new_node.blocks = divceil(request->buffer_size, BLOCK_SIZE);
+//       new_node.blocks = divceil(request->buffer_size, BLOCK_SIZE);
   
-      allocate_node_blocks(request->buf, &new_node, inode_to_bgd(new_inode));
-      sync_node(&new_node, new_inode);
-    }
+//       allocate_node_blocks(request->buf, &new_node, inode_to_bgd(new_inode));
+//       sync_node(&new_node, new_inode);
+//     }
   
-    // update directory entry
-    write_blocks(&block, block_num, 1);
+//     // update directory entry
+//     write_blocks(&block, block_num, 1);
   
-    return 0;
-}
+//     return 0;
+// }
 
 int8_t delete(struct EXT2DriverRequest request) {
     struct EXT2Inode parent_inode;
@@ -464,7 +504,18 @@ int8_t delete(struct EXT2DriverRequest request) {
     return 0;
 }
 
-/* ====================== MEMORY MANAGEMENT ====================== */
+
+
+
+
+
+/* =============================== MEMORY ==========================================*/
+
+
+
+
+
+
 
 uint32_t allocate_node(void) {
     for (uint32_t bgd_index = 0; bgd_index < GROUPS_COUNT; bgd_index++) {

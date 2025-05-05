@@ -11,6 +11,8 @@
 #include "header/driver/disk.h"
 #include "header/filesystem/ext2.h"
 
+struct BlockBuffer block_buffer;
+
 void kernel_setup(void) {
     load_gdt(&_gdt_gdtr);
     pic_remap();
@@ -23,6 +25,22 @@ void kernel_setup(void) {
     
     framebuffer_clear();
     framebuffer_set_cursor(0, 0);
+
+    // const uint8_t fs_signature[BLOCK_SIZE] = {
+    //     'C', 'o', 'u', 'r', 's', 'e', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ',  ' ',
+    //     'D', 'e', 's', 'i', 'g', 'n', 'e', 'd', ' ', 'b', 'y', ' ', ' ', ' ', ' ',  ' ',
+    //     'L', 'a', 'b', ' ', 'S', 'i', 's', 't', 'e', 'r', ' ', 'I', 'T', 'B', ' ',  ' ',
+    //     'M', 'a', 'd', 'e', ' ', 'w', 'i', 't', 'h', ' ', '<', '3', ' ', ' ', ' ',  ' ',
+    //     '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '2', '0', '2', '5', '\n',
+    //     [BLOCK_SIZE-2] = 'O',
+    //     [BLOCK_SIZE-1] = 'k',
+    // };
+    // write_blocks(fs_signature, 0, 1);
+
+
+    // uint8_t *buf[] = {};
+    // write_blocks(buf, BOOT_SECTOR, 1);
+    // create_ext2();
     
     // struct BlockBuffer b;
     // for (int i = 0; i < 512; i++) b.buf[i] = i % 16;
@@ -30,42 +48,42 @@ void kernel_setup(void) {
     // while (true);
     
     initialize_filesystem_ext2();
-    struct EXT2DriverRequest req_mkdir;
-    req_mkdir.parent_inode = 2;
-    req_mkdir.name = "testdir";
-    req_mkdir.name_len = 7;
-    req_mkdir.buffer_size = 0;
-    req_mkdir.buf = NULL;
-    int8_t status_mkdir = write(&req_mkdir);
-    console_putstring("Welcome to the Course OS\n");
-    (void)status_mkdir;
-    console_putstring("Create directory status: ");
-    if (status_mkdir == 0) {
-        console_putstring("Success");
-    } else {
-        console_putstring("Failed: ");
-        char status_str[4];
-        status_str[0] = status_mkdir < 0 ? '-' : ' ';
-        status_str[1] = '0' + (status_mkdir < 0 ? -status_mkdir : status_mkdir) / 10;
-        status_str[2] = '0' + (status_mkdir < 0 ? -status_mkdir : status_mkdir) % 10;
-        status_str[3] = '\0';
-        console_putstring(status_str);
-    }
-    console_putchar('\n');
+    // struct EXT2DriverRequest req_mkdir;
+    // req_mkdir.parent_inode = 2;
+    // req_mkdir.name = "testdir";
+    // req_mkdir.name_len = 7;
+    // req_mkdir.buffer_size = 0;
+    // req_mkdir.buf = NULL;
+    // // int8_t status_mkdir = write(&req_mkdir);
+    // console_putstring("Welcome to the Course OS\n");
+    // (void)status_mkdir;
+    // console_putstring("Create directory status: ");
+    // if (status_mkdir == 0) {
+    //     console_putstring("Success");
+    // } else {
+    //     console_putstring("Failed: ");
+    //     char status_str[4];
+    //     status_str[0] = status_mkdir < 0 ? '-' : ' ';
+    //     status_str[1] = '0' + (status_mkdir < 0 ? -status_mkdir : status_mkdir) / 10;
+    //     status_str[2] = '0' + (status_mkdir < 0 ? -status_mkdir : status_mkdir) % 10;
+    //     status_str[3] = '\0';
+    //     console_putstring(status_str);
+    // }
+    // console_putchar('\n');
    
-    keyboard_state_activate();
-    char input_buffer[KEYBOARD_BUFFER_SIZE];
+    // keyboard_state_activate();
+    // char input_buffer[KEYBOARD_BUFFER_SIZE];
     
-    console_putstring("\n>");
+    // console_putstring("\n>");
     
-    while (true) {
-        if (get_keyboard_buffer(input_buffer, KEYBOARD_BUFFER_SIZE)) {
-            console_putstring(input_buffer);
-            // struct BlockBuffer b;
-            // for (int i = 0; i < KEYBOARD_BUFFER_SIZE; i++) b.buf[i] = input_buffer[i];
-            // write_blocks(&b, 0, 1);
-            console_putchar('\n');
-            console_putstring(">");
-        }
-    }
+    // while (true) {
+    //     if (get_keyboard_buffer(input_buffer, KEYBOARD_BUFFER_SIZE)) {
+    //         console_putstring(input_buffer);
+    //         // struct BlockBuffer b;
+    //         // for (int i = 0; i < KEYBOARD_BUFFER_SIZE; i++) b.buf[i] = input_buffer[i];
+    //         // write_blocks(&b, 0, 1);
+    //         console_putchar('\n');
+    //         console_putstring(">");
+    //     }
+    // }
 }
