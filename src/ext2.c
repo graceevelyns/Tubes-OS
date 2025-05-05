@@ -1,7 +1,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
-#include <string.h>
+// #include <string.h>
 #include "header/stdlib/string.h"
 #include "header/filesystem/ext2.h"
 
@@ -18,6 +18,50 @@ const uint8_t fs_signature[BLOCK_SIZE] = {
     [BLOCK_SIZE-2] = 'O',
     [BLOCK_SIZE-1] = 'k',
 };
+
+
+/* ====================== UTILITY FUNCTIONS ====================== */
+
+static uint32_t allocate_block(uint32_t preferred_bgd) {
+    for (uint32_t bgd_index = preferred_bgd; bgd_index < GROUPS_COUNT; bgd_index++) {
+        if (bgd_table.table[bgd_index].bg_free_blocks_count == 0) {
+            continue;
+        }
+        
+        uint8_t block_bitmap[BLOCK_SIZE];
+        read_blocks(block_bitmap, bgd_table.table[bgd_index].bg_block_bitmap, 1);
+        
+        for (uint32_t i = 0; i < BLOCKS_PER_GROUP; i++) {
+            if (!(block_bitmap[i/8] & (1 << (i%8)))) {
+                block_bitmap[i/8] |= (1 << (i%8));
+                write_blocks(block_bitmap, bgd_table.table[bgd_index].bg_block_bitmap, 1);
+                
+                bgd_table.table[bgd_index].bg_free_blocks_count--;
+                superblock.s_free_blocks_count--;
+                write_blocks(&bgd_table, 2, 1);
+                write_blocks(&superblock, 1, 1);
+                
+                return bgd_index * BLOCKS_PER_GROUP + i;
+            }
+        }
+    }
+    return 0;
+}
+
+static int read_inode(struct EXT2Inode *inode, uint32_t inode_num) {
+    uint32_t bgd_index = inode_to_bgd(inode_num);
+    uint32_t local_index = inode_to_local(inode_num);
+    uint32_t inode_table_block = bgd_table.table[bgd_index].bg_inode_table;
+    
+    uint32_t block_offset = (local_index * sizeof(struct EXT2Inode)) / BLOCK_SIZE;
+    uint32_t byte_offset = (local_index * sizeof(struct EXT2Inode)) % BLOCK_SIZE;
+    
+    uint8_t block_buffer[BLOCK_SIZE];
+    read_blocks(block_buffer, inode_table_block + block_offset, 1);
+    
+    memcpy(inode, block_buffer + byte_offset, sizeof(struct EXT2Inode));
+    return 0;
+}
 
 char *get_entry_name(void *entry) {
     return entry + sizeof(struct EXT2DirectoryEntry);
@@ -227,47 +271,144 @@ int8_t read(struct EXT2DriverRequest request) {
 }
 
 int8_t write(struct EXT2DriverRequest *request) {
-    struct EXT2Inode parent_inode;
-    if (read_inode(&parent_inode, request->parent_inode) != 0 || 
-        !(parent_inode.i_mode & EXT2_S_IFDIR)) {
-        return 2;
+    int8_t retval = resolve_path(request);
+    if (retval != 0)
+      // invalid parent folder
+      return 2;
+    uint32_t bgd = inode_to_bgd(request->parent_inode);
+    uint32_t local_idx = inode_to_local(request->parent_inode);
+
+    struct EXT2InodeTable inode_table_buf;
+  
+    // get node corresponding to request->inode
+    read_blocks(&inode_table_buf, bgd_table.table[bgd].bg_inode_table, INODES_TABLE_BLOCK_COUNT);
+  
+    struct EXT2INode *node = &inode_table_buf.table[local_idx];
+  
+    if (node != EXT2_S_IFDIR)
+    {
+      // parent folder invalid
+      return 2;
     }
-
-    uint8_t dir_buffer[BLOCK_SIZE];
-    read_blocks(dir_buffer, parent_inode.i_block[0], 1);
-
-    struct EXT2DirectoryEntry *entry = (struct EXT2DirectoryEntry *)dir_buffer;
-    while ((uint8_t *)entry < dir_buffer + BLOCK_SIZE) {
-        if (entry->inode != 0 && 
-            entry->name_len == request->name_len &&
-            memcmp(get_entry_name(entry), request->name, request->name_len) == 0) {
-            return 1;
+  
+    uint32_t block_num = node->block[0];
+  
+    // read the directory entry
+    struct BlockBuffer block;
+    read_blocks(&block, block_num, 1);
+  
+    // get the first children entry
+    uint32_t offset = get_directory_first_child_offset(&block);
+    struct EXT2DirectoryEntry *entry = get_directory_entry(&block, offset);
+  
+    uint16_t space_needed = get_directory_record_length(request->name_len);
+  
+    // need space for last item to be pointer to next directory table, so maximum space in block will be this
+    uint16_t space_total = BLOCK_SIZE - get_directory_record_length(0);
+  
+    bool found = FALSE;
+  
+    // search for space in directory
+    while (!found)
+    {
+      if (entry->file_type == EXT2_FT_NEXT)
+      {
+        // continue to next directory table list
+        block_num = entry->inode;
+        read_blocks(&block, block_num, 1);
+        offset = 0;
+        entry = get_directory_entry(&block, offset);
+        continue;
+      }
+      if (entry->inode != 0)
+      {
+        if (is_directory_entry_same(entry, *request, TRUE) || is_directory_entry_same(entry, *request, FALSE))
+        {
+          // folder / file already exist
+          return 1;
         }
-        entry = get_next_directory_entry(entry);
+        // get next linked list item
+        offset += entry->rec_len;
+        entry = get_directory_entry(&block, offset);
+        continue;
+      }
+  
+      // directory entry is available
+      if (offset + space_needed <= space_total)
+      {
+        // can be used
+        found = TRUE;
+      }
+      else
+      {
+        // allocate new directory table
+        uint32_t next_block;
+        uint32_t found_count = 0;
+        search_blocks(bgd, &next_block, 1, &found_count);
+  
+        if (found_count == 0)
+        {
+          // not found any block available
+          return -1;
+        }
+  
+        entry->inode = next_block;
+        entry->name_len = 0;
+        entry->rec_len = get_directory_record_length(0);
+        entry->file_type = EXT2_FT_NEXT;
+  
+        // update prev linked list directory
+        write_blocks(&block, block_num, 1);
+  
+        // load new directory table
+        read_blocks(&block, next_block, 1);
+        found = TRUE;
+        block_num = next_block;
+        offset = 0;
+        entry = get_directory_entry(block.buf, 0);
+      }
     }
-
+  
+    // yey got em
+    struct EXT2INode new_node;
     uint32_t new_inode = allocate_node();
-    if (new_inode == 0) return -1;
-
-    if (request->buffer_size == 0) {
-        struct EXT2Inode new_dir_inode;
-        init_directory_table(&new_dir_inode, new_inode, request->parent_inode);
-        sync_node(&new_dir_inode, new_inode);
-    } else {
-        struct EXT2Inode new_file_inode = {
-            .i_mode = EXT2_S_IFREG,
-            .i_size = request->buffer_size,
-            .i_blocks = (request->buffer_size + BLOCK_SIZE - 1) / BLOCK_SIZE
-        };
-        allocate_node_blocks(request->buf, &new_file_inode, inode_to_bgd(new_inode));
-        sync_node(&new_file_inode, new_inode);
+    entry->inode = new_inode;
+    // + 1 to also store null terminator if exist
+    memcpy(get_entry_name(entry), request->name, request->name_len + 1);
+    entry->name_len = request->name_len;
+    entry->rec_len = get_directory_record_length(entry->name_len);
+  
+    // shift linked list terminator
+    get_next_directory_entry(entry)->inode = 0;
+  
+    if (request->buffer_size == 0)
+    {
+      // create folder
+      entry->file_type = EXT2_FT_DIR;
+      init_directory_table(&new_node, new_inode, request->inode);
+      request->inode = new_inode;
     }
-
-    // Add new entry to parent directory
-    // (Implementation simplified for brevity)
-    // ...
-
-    write_blocks(dir_buffer, parent_inode.i_block[0], 1);
+    else
+    {
+      request->inode = new_inode;
+      entry->file_type = EXT2_FT_REG_FILE;
+      new_node.mode = EXT2_S_IFREG;
+      new_node.size_low = request->buffer_size;
+      new_node.size_high = 0;
+  
+      // CMOS
+      new_node.mtime = new_node.ctime = new_node.atime = get_timestamp();
+      new_node.dtime = 0;
+  
+      new_node.blocks = divceil(request->buffer_size, BLOCK_SIZE);
+  
+      allocate_node_blocks(request->buf, &new_node, inode_to_bgd(new_inode));
+      sync_node(&new_node, new_inode);
+    }
+  
+    // update directory entry
+    write_blocks(&block, block_num, 1);
+  
     return 0;
 }
 
@@ -371,57 +512,73 @@ void deallocate_node(uint32_t inode) {
     write_blocks(&superblock, 1, 1);
 }
 
-void deallocate_blocks(uint32_t *block_pointers, uint32_t blocks_count) {
-    uint8_t block_bitmap[BLOCK_SIZE];
+void deallocate_blocks(void *_locations, uint32_t blocks) {
+    if (blocks == 0) return;
+
+    uint32_t *locations = (uint32_t *)_locations;
     uint32_t last_bgd = 0;
-    bool bgd_loaded = false;
+    struct BlockBuffer block;
 
-    for (uint32_t i = 0; i < blocks_count && i < 12; i++) {
-        if (block_pointers[i] != 0) {
-            last_bgd = deallocate_block(&block_pointers[i], 1, block_bitmap, 0, &last_bgd, bgd_loaded);
-            bgd_loaded = true;
+    for (uint32_t i = 0; i < 15 && blocks > 0; i++)
+    {
+        uint32_t deallocated;
+        if (i < 12)
+        {
+        deallocated = deallocate_block(locations + i, blocks, &block, 0, &last_bgd, i != 0);
         }
+        else
+        {
+        deallocated = deallocate_block(locations + i, blocks, &block, i - 11, &last_bgd, TRUE);
+        }
+        blocks -= deallocated;
+        // uint32_t bgd = locations[i] / BLOCKS_PER_GROUP;
     }
-
-    if (blocks_count > 12 && block_pointers[12] != 0) {
-        uint32_t indirect_blocks[BLOCK_SIZE/sizeof(uint32_t)];
-        read_blocks(indirect_blocks, block_pointers[12], 1);
-        
-        uint32_t remaining = blocks_count - 12;
-        uint32_t to_free = (remaining < BLOCK_SIZE/sizeof(uint32_t)) ? 
-                          remaining : BLOCK_SIZE/sizeof(uint32_t);
-        
-        last_bgd = deallocate_block(indirect_blocks, to_free, block_bitmap, 1, &last_bgd, bgd_loaded);
-        deallocate_block(&block_pointers[12], 1, block_bitmap, 0, &last_bgd, true);
-    }
+    // update last bgd bitmap
+    write_blocks(&block, bgd_table.table[last_bgd].bg_block_bitmap, 1);
+    // sync bgd
+    write_blocks(&bgd_table, 2, 1);
 }
 
-uint32_t deallocate_block(uint32_t *locations, uint32_t blocks, 
-                         uint8_t *bitmap, uint32_t depth, 
-                         uint32_t *last_bgd, bool bgd_loaded) {
-    for (uint32_t i = 0; i < blocks; i++) {
-        if (locations[i] == 0) continue;
-        
-        uint32_t bgd_index = locations[i] / BLOCKS_PER_GROUP;
-        if (bgd_index != *last_bgd || !bgd_loaded) {
-            read_blocks(bitmap, bgd_table.table[bgd_index].bg_block_bitmap, 1);
-            *last_bgd = bgd_index;
-            bgd_loaded = true;
+uint32_t deallocate_block(uint32_t *locations, uint32_t blocks, struct BlockBuffer *bitmap, uint32_t depth, uint32_t *last_bgd, bool bgd_loaded) {
+    if (blocks == 0) return 0;
+    uint32_t bgd = *locations / BLOCKS_PER_GROUP;
+    if (!bgd_loaded || bgd != *last_bgd)
+    {
+        if (bgd_loaded)
+        {
+        // update previous bgd_bitmap
+        write_blocks(bitmap, bgd_table.table[*last_bgd].bg_block_bitmap, 1);
         }
-        
-        uint32_t local_block = locations[i] % BLOCKS_PER_GROUP;
-        bitmap[local_block/8] &= ~(1 << (local_block%8));
-        
-        write_blocks(bitmap, bgd_table.table[bgd_index].bg_block_bitmap, 1);
-        bgd_table.table[bgd_index].bg_free_blocks_count++;
-        superblock.s_free_blocks_count++;
-        
-        locations[i] = 0;
+        // load a new one
+        read_blocks(bitmap, bgd_table.table[bgd].bg_block_bitmap, 1);
+        *last_bgd = bgd;
     }
-    
-    write_blocks(&bgd_table, 2, 1);
-    write_blocks(&superblock, 1, 1);
-    return *last_bgd;
+    uint32_t local_idx = *locations % BLOCKS_PER_GROUP;
+    uint8_t offset = 7 - local_idx % 8;
+    // set flag of the block bitmap
+    bitmap->buf[local_idx / 8] &= 0xFFu ^ (1u << offset);
+    bgd_table.table[*last_bgd].bg_free_blocks_count++;
+    if (depth == 0)
+    {
+        return 1;
+    }
+    struct BlockBuffer child_buf;
+
+    // load the direct block
+    read_blocks(child_buf.buf, *locations, 1);
+    uint32_t *child_loc = (uint32_t *)child_buf.buf;
+    uint32_t deallocated = 0;
+    for (uint32_t i = 0; i < BLOCK_SIZE / 4u; i++)
+    {
+        uint32_t new_deallocated = deallocate_block(child_loc, blocks, bitmap, depth - 1, last_bgd, TRUE);
+        deallocated += new_deallocated;
+        blocks -= new_deallocated;
+        if (blocks == 0)
+        {
+        return deallocated;
+        }
+    }
+    return deallocated;
 }
 
 void allocate_node_blocks(void *ptr, struct EXT2Inode *node, uint32_t preferred_bgd) {
@@ -454,47 +611,4 @@ void sync_node(struct EXT2Inode *node, uint32_t inode) {
     uint32_t inode_table_block = bgd_table.table[bgd_index].bg_inode_table;
     
     write_blocks(node, inode_table_block + (local_index * sizeof(struct EXT2Inode)) / BLOCK_SIZE, 1);
-}
-
-/* ====================== UTILITY FUNCTIONS ====================== */
-
-static uint32_t allocate_block(uint32_t preferred_bgd) {
-    for (uint32_t bgd_index = preferred_bgd; bgd_index < GROUPS_COUNT; bgd_index++) {
-        if (bgd_table.table[bgd_index].bg_free_blocks_count == 0) {
-            continue;
-        }
-        
-        uint8_t block_bitmap[BLOCK_SIZE];
-        read_blocks(block_bitmap, bgd_table.table[bgd_index].bg_block_bitmap, 1);
-        
-        for (uint32_t i = 0; i < BLOCKS_PER_GROUP; i++) {
-            if (!(block_bitmap[i/8] & (1 << (i%8)))) {
-                block_bitmap[i/8] |= (1 << (i%8));
-                write_blocks(block_bitmap, bgd_table.table[bgd_index].bg_block_bitmap, 1);
-                
-                bgd_table.table[bgd_index].bg_free_blocks_count--;
-                superblock.s_free_blocks_count--;
-                write_blocks(&bgd_table, 2, 1);
-                write_blocks(&superblock, 1, 1);
-                
-                return bgd_index * BLOCKS_PER_GROUP + i;
-            }
-        }
-    }
-    return 0;
-}
-
-static int read_inode(struct EXT2Inode *inode, uint32_t inode_num) {
-    uint32_t bgd_index = inode_to_bgd(inode_num);
-    uint32_t local_index = inode_to_local(inode_num);
-    uint32_t inode_table_block = bgd_table.table[bgd_index].bg_inode_table;
-    
-    uint32_t block_offset = (local_index * sizeof(struct EXT2Inode)) / BLOCK_SIZE;
-    uint32_t byte_offset = (local_index * sizeof(struct EXT2Inode)) % BLOCK_SIZE;
-    
-    uint8_t block_buffer[BLOCK_SIZE];
-    read_blocks(block_buffer, inode_table_block + block_offset, 1);
-    
-    memcpy(inode, block_buffer + byte_offset, sizeof(struct EXT2Inode));
-    return 0;
 }
