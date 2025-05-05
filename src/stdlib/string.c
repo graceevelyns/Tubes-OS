@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <stddef.h>
+#include <stdbool.h>
 #include "header/stdlib/string.h"
 
 void* memset(void *s, int c, size_t n) {
@@ -42,4 +43,116 @@ void *memmove(void *dest, const void *src, size_t n) {
     }
 
     return dest;
+}
+
+int strcmp(const char *stra, const char *strb, int size)
+{
+    int i;
+    for (i = 0; i < size && stra[i] == strb[i]; i++) {
+        if (stra[i] == '\0') {
+            return 0;
+        }
+    }
+    if (i == size) {
+        return 0;
+    }
+    return stra[i] - strb[i];
+}
+
+char *strncpy(const char *src, char *dest, int size)
+{
+    char *original_dest = dest;
+    for (int i = 0; i < size && src[i] != '\0'; i++)
+    {
+        dest[i] = src[i];
+    }
+    dest[size] = '\0';
+    return original_dest;
+}
+
+int strlen(const char *str)
+{
+    int res = 0;
+    while (str[res] != '\0') {
+        res++;
+    }
+    return res;
+}
+
+bool is_equal(const char *stra, const char *strb)
+{
+    int lena = strlen(stra);
+    int lenb = strlen(strb);
+    if (lena != lenb)
+    {
+        return false;
+    }
+
+    int i = 0;
+
+    while (stra[i] == strb[i] && i < lena)
+    {
+        i++;
+    }
+
+    return i == lena;
+}
+
+void append(const char *stra, const char *strb, char *destination)
+{
+    int i = 0;
+
+    for (int j = 0; j < strlen(stra); j++)
+    {
+        destination[i++] = stra[j];
+    }
+
+    for (int j = 0; j < strlen(strb); j++)
+    {
+        destination[i++] = strb[j];
+    }
+
+    destination[i] = '\0';
+}
+
+void append3(const char *stra, const char *strb, const char *strc, char *destination)
+{
+    int i = 0;
+
+    for (int j = 0; j < strlen(stra); j++)
+    {
+        destination[i++] = stra[j];
+    }
+
+    for (int j = 0; j < strlen(strb); j++)
+    {
+        destination[i++] = strb[j];
+    }
+
+    for (int j = 0; j < strlen(strc); j++)
+    {
+        destination[i++] = strc[j];
+    }
+
+    destination[i] = '\0';
+}
+
+void append_path(const char *stra, const char *strb, char *destination)
+{
+    int i = 0;
+
+    for (int j = 0; j < strlen(stra); j++)
+    {
+        destination[i++] = stra[j];
+    }
+
+    destination[i] = '/';
+    i++;
+
+    for (int j = 0; j < strlen(strb); j++)
+    {
+        destination[i++] = strb[j];
+    }
+
+    destination[i] = '\0';
 }
