@@ -4,6 +4,8 @@
 
 > Milestone 0x01: Interrupt, Driver
 
+> Milestone 0x10: File System: EXT2
+
 ## Daftar Isi
 * [Deskripsi Singkat](#deskripsi-singkat)
 * [Requirements](#requirements)
@@ -25,6 +27,10 @@ VGA mode 3h (80x25 text mode) - [Tag v0.1.2](https://github.com/labsister22/os-2
 #### Iterasi kedua
 VGA mode 13h (320x200 256 color) - [Tag v0.1.3](https://github.com/labsister22/os-2025-keoshanyalahmitos/tree/v0.1.3)
 ![](milestone0x01-iterasi2.gif)
+
+### Milestone 0x10: File System: EXT2
+File system EXT2
+![](milestone0x10.png)
  
  ## Requirements
  1. [Netwide Assembler](https://www.nasm.us/)
