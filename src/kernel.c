@@ -48,6 +48,8 @@ void kernel_setup(void) {
     // while (true);
     
     initialize_filesystem_ext2();
+
+    // MEMBUAT DIRECTORY
     struct EXT2DriverRequest req_mkdir;
     req_mkdir.parent_inode = 2;
     req_mkdir.name = "testdirr";
@@ -70,6 +72,30 @@ void kernel_setup(void) {
         console_putstring(status_str);
     }
     console_putchar('\n');
+
+    // MEMBUAT FILE
+    struct EXT2DriverRequest req_mkfile;
+    // req_mkfile.is_directory = false;
+    req_mkdir.parent_inode = 1;
+    req_mkdir.name = "testfile";
+    req_mkdir.name_len = 7;
+    req_mkdir.buffer_size = 0;
+    req_mkdir.buf = NULL;
+    int8_t status_mkfile = write(&req_mkfile);
+
+    console_putstring("Create directory status: ");
+
+    if (status_mkfile == 0) {
+        console_putstring("Success");
+    } else {
+        console_putstring("Failed: ");
+        char status_str[4];
+        status_str[0] = status_mkfile < 0 ? '-' : ' ';
+        status_str[1] = '0' + (status_mkfile < 0 ? -status_mkfile : status_mkfile) / 10;
+        status_str[2] = '0' + (status_mkfile < 0 ? -status_mkfile : status_mkfile) % 10;
+        status_str[3] = '\0';
+        console_putstring(status_str);
+    }
    
     keyboard_state_activate();
     char input_buffer[KEYBOARD_BUFFER_SIZE];
