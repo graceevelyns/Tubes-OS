@@ -96,7 +96,22 @@ static int read_inode(struct EXT2Inode *inode, uint32_t inode_num) {
     return 0;
 }
 
-
+void init_empty_inode(struct EXT2Inode *inode) {
+    memset(inode, 0, sizeof(struct EXT2Inode));
+    inode->i_mode = EXT2_FT_UNKNOWN;
+    inode->i_size = 0;
+    inode->i_blocks = 0;
+    inode->i_block[0] = 0;
+    inode->i_block[1] = 0;
+    inode->i_block[2] = 0;
+    inode->i_block[3] = 0;
+    inode->i_block[4] = 0;
+    inode->i_block[5] = 0;
+    inode->i_block[6] = 0;
+    inode->i_block[7] = 0;
+    inode->i_block[8] = 0;
+    inode->i_block[9] = 0;
+}
 
 
 
@@ -221,12 +236,6 @@ void create_ext2(void) {
     // 4 -> Block Bitmap BGD 0
     // 5 -> Inode Bitmap BGD 0
     // 6 -> Inode Table BGD 0
-    bgd_table.table[0].bg_free_blocks_count = BLOCKS_PER_GROUP - 3; // 3 blocks are used for superblock, bgd table, and block bitmap
-    bgd_table.table[0].bg_free_inodes_count = INODES_PER_GROUP - 1; // 1 inode is used for root directory
-    bgd_table.table[0].bg_used_dirs_count = 1; // Root directory is created
-    bgd_table.table[0].bg_block_bitmap = 3; // Block Bitmap BGD 0
-    bgd_table.table[0].bg_inode_bitmap = 4; // Inode Bitmap BGD 0
-    bgd_table.table[0].bg_inode_table  = 5; // Awal Inode Table BGD 0
     
     // Inisialisasi BGD entries untuk grup lainnya
     
