@@ -394,4 +394,6 @@ void allocate_node_blocks(void *ptr, struct EXT2Inode *node, uint32_t prefered_b
  */
 void sync_node(struct EXT2Inode *node, uint32_t inode);
 
+int read_inode(struct EXT2Inode *inode, uint32_t inode_num);
+
 #endif

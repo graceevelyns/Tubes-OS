@@ -81,7 +81,7 @@ static uint32_t allocate_block(uint32_t preferred_bgd) {
     return 0;
 }
 
-static int read_inode(struct EXT2Inode *inode, uint32_t inode_num) {
+int read_inode(struct EXT2Inode *inode, uint32_t inode_num) {
     uint32_t bgd_index = inode_to_bgd(inode_num);
     uint32_t local_index = inode_to_local(inode_num);
     uint32_t inode_table_block = bgd_table.table[bgd_index].bg_inode_table;
@@ -432,10 +432,10 @@ int8_t write(struct EXT2DriverRequest *request) {
     uint16_t current_processing_offset = 0;
 
     if (read_inode(&parent_inode_struct, request->parent_inode) != 0) {
-        return -2;
+        return 2;
     }
     if (!(parent_inode_struct.i_mode & EXT2_S_IFDIR)) {
-        return -2;
+        return 2;
     }
 
     if (parent_inode_struct.i_blocks > 0 && parent_inode_struct.i_block[0] != 0) {
