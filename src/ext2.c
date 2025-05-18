@@ -461,9 +461,9 @@ int8_t write(struct EXT2DriverRequest *request) {
     if (read_inode(&parent_inode_struct, request->parent_inode) != 0) {
         return 2;
     }
-    // if (!(parent_inode_struct.i_mode == EXT2_S_IFDIR)) {
-    //     return 2;
-    // }
+    if (!(parent_inode_struct.i_mode == EXT2_S_IFDIR)) {
+        return 2;
+    }
 
     if (parent_inode_struct.i_blocks > 0 && parent_inode_struct.i_block[0] != 0) {
         read_blocks(dir_buffer, parent_inode_struct.i_block[0], 1);
@@ -725,8 +725,8 @@ uint32_t allocate_node(void) {
                 
                 bgd_table.table[bgd_index].bg_free_inodes_count--;
                 superblock.s_free_inodes_count--;
-                write_blocks(&bgd_table, 2, 1);
-                write_blocks(&superblock, 1, 1);
+                write_blocks(&bgd_table, BGD_TABLE_SECTOR, 1);
+                write_blocks(&superblock, SUPERBLOCK_SECTOR, 1);
                 
                 return bgd_index * INODES_PER_GROUP + i + 1;
             }
