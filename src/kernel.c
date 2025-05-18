@@ -270,7 +270,45 @@ void kernel_setup(void) {
         req_edit_readme.is_directory = false; // Penting untuk operasi tulis file
         req_edit_readme.name = "readme.txt";
         req_edit_readme.name_len = strlen(req_edit_readme.name);
-        char new_readme_content[] = "Konten readme.txt telah diubah.";
+        // kurang lebih batas maksimum buffer di sini untuk compile, tapi udah bisa write file sebesar ini untuk alokasi beberapa block
+        char new_readme_content[] = 
+            "Konten readme.txt telah diubah. "
+            "Lorem ipsum dolor sit amet, consectetur adipiscing elit. "
+            "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. "
+            "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. "
+            "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. "
+            "Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. "
+            "Vivamus sagittis lacus vel augue laoreet rutrum faucibus dolor auctor. "
+            "Integer posuere erat a ante venenatis dapibus posuere velit aliquet. "
+            "Morbi leo risus, porta ac consectetur ac, vestibulum at eros. "
+            "Maecenas sed diam eget risus varius blandit sit amet non magna. "
+            "Nullam quis risus eget urna mollis ornare vel eu leo. "
+            "Donec ullamcorper nulla non metus auctor fringilla. "
+            "Cras justo odio, dapibus ac facilisis in, egestas eget quam. "
+            "Curabitur blandit tempus porttitor. "
+            "Etiam porta sem malesuada magna mollis euismod. "
+            "Aenean lacinia bibendum nulla sed consectetur. "
+            "Praesent commodo cursus magna, vel scelerisque nisl consectetur et. "
+            // "Sed posuere consectetur est at lobortis. "
+            // "Morbi leo risus, porta ac consectetur ac, vestibulum at eros. "
+            // "Vestibulum id ligula porta felis euismod semper. "
+            // "Fusce dapibus, tellus ac cursus commodo, tortor mauris condimentum nibh, ut fermentum massa justo sit amet risus. "
+            // "Aenean eu leo quam. m venenatis vestibulum. "
+            // "Nulla vitae elit libero, a pharetra augue. "
+            // "Integer posuere erat a ante venenatis dapibus posuere velit aliquet. "
+            // "Maecenas faucibus mollis interdum. "
+            // "Donec sed odio dui. "
+            // "Morbi leo risus, porta ac consectetur ac, vestibulum at eros. "
+            // "Vestibulum id ligula porta felis euismod semper. "
+            // "Fusce dapibus, tellus ac cursus commodo, tortor mauris condimentum nibh, ut fermentum massa justo sit amet risus. "
+            // "Aenean eu leo quam. Pellentesque ornare sem lacinia quam venenatis vestibulum. "
+            // "Nulla vitae elit libero, a pharetra augue. "
+            // "Integer posuere erat a ante venenatis dapibus posuere velit aliquet. "
+            // "Maecenas faucibus mollis interdum. "
+            // "Donec sed odio dui. "
+            // "Morbi leo risus, porta ac consectetur ac, vestibulum at eros. "
+            // "Vestibulum id ligula porta felis euismod semper. "
+            "Fusce dapibus, tellus ac cursus commodo, tortor mauris condimentum nibh, ut fermentum massa justo sit amet risus. ";
         req_edit_readme.buffer_size = strlen(new_readme_content);
         req_edit_readme.buf = new_readme_content;
 
