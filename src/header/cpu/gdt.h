@@ -12,6 +12,10 @@
 #define GDT_KERNEL_CODE_SEGMENT_SELECTOR 0x8
 #define GDT_KERNEL_DATA_SEGMENT_SELECTOR 0x10
 
+#define GDT_USER_CODE_SEGMENT_SELECTOR 0x18
+#define GDT_USER_DATA_SEGMENT_SELECTOR 0x20
+#define GDT_TSS_SELECTOR               0x28
+
 extern struct GDTR _gdt_gdtr;
 
 /**
@@ -29,7 +33,7 @@ struct SegmentDescriptor {
     // First 32-bit
     uint16_t segment_low;       // LIMIT (Bit 0 to 15)
     uint16_t base_low;          // Base (Bit 0 to 15)
-
+    
     // Next 16-bit (Bit 32 to 47)
     uint8_t base_mid;           // Base (Bit 16 to 23)
     uint8_t type_bit   : 4;     // TYPE flag (Code, Data, etc)
@@ -45,7 +49,7 @@ struct SegmentDescriptor {
     uint8_t db_size     : 1;    // DB flag (Default operation size)
     uint8_t granularity : 1;    // G flag (Granularity)
     uint8_t base_high;          // Base (Bit 24 to 31)
-
+    
 } __attribute__((packed));
 
 /**
@@ -68,5 +72,8 @@ struct GDTR {
     uint16_t                     size;
     struct GlobalDescriptorTable *address;
 } __attribute__((packed));
+
+// Set GDT_TSS_SELECTOR with proper TSS values, accessing _interrupt_tss_entry
+void gdt_install_tss(void);
 
 #endif
