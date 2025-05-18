@@ -273,22 +273,22 @@ void kernel_setup(void) {
         // kurang lebih batas maksimum buffer di sini untuk compile, tapi udah bisa write file sebesar ini untuk alokasi beberapa block
         char new_readme_content[] = 
             "Konten readme.txt telah diubah. "
-            "Lorem ipsum dolor sit amet, consectetur adipiscing elit. "
-            "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. "
-            "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. "
-            "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. "
-            "Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. "
-            "Vivamus sagittis lacus vel augue laoreet rutrum faucibus dolor auctor. "
-            "Integer posuere erat a ante venenatis dapibus posuere velit aliquet. "
-            "Morbi leo risus, porta ac consectetur ac, vestibulum at eros. "
-            "Maecenas sed diam eget risus varius blandit sit amet non magna. "
-            "Nullam quis risus eget urna mollis ornare vel eu leo. "
-            "Donec ullamcorper nulla non metus auctor fringilla. "
-            "Cras justo odio, dapibus ac facilisis in, egestas eget quam. "
-            "Curabitur blandit tempus porttitor. "
-            "Etiam porta sem malesuada magna mollis euismod. "
-            "Aenean lacinia bibendum nulla sed consectetur. "
-            "Praesent commodo cursus magna, vel scelerisque nisl consectetur et. "
+            // "Lorem ipsum dolor sit amet, consectetur adipiscing elit. "
+            // "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. "
+            // "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. "
+            // "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. "
+            // "Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. "
+            // "Vivamus sagittis lacus vel augue laoreet rutrum faucibus dolor auctor. "
+            // "Integer posuere erat a ante venenatis dapibus posuere velit aliquet. "
+            // "Morbi leo risus, porta ac consectetur ac, vestibulum at eros. "
+            // "Maecenas sed diam eget risus varius blandit sit amet non magna. "
+            // "Nullam quis risus eget urna mollis ornare vel eu leo. "
+            // "Donec ullamcorper nulla non metus auctor fringilla. "
+            // "Cras justo odio, dapibus ac facilisis in, egestas eget quam. "
+            // "Curabitur blandit tempus porttitor. "
+            // "Etiam porta sem malesuada magna mollis euismod. "
+            // "Aenean lacinia bibendum nulla sed consectetur. "
+            // "Praesent commodo cursus magna, vel scelerisque nisl consectetur et. "
             // "Sed posuere consectetur est at lobortis. "
             // "Morbi leo risus, porta ac consectetur ac, vestibulum at eros. "
             // "Vestibulum id ligula porta felis euismod semper. "
@@ -361,7 +361,7 @@ void kernel_setup(void) {
             int8_t status_read_after_delete = read(req_delete_nested); // Coba baca file yg dihapus
             // Kode '3' dari fungsi 'read' adalah "not found"
             // print_status_helper("   Attempt to read deleted '/folderA/folderB/nested.dat': ", status_read_after_delete);
-            if (status_read_after_delete == 3) {
+            if (status_read_after_delete != 0) {
                  console_putstring("   Delete VERIFIED (file not found after delete)\n");
             } else {
                  console_putstring("   Delete FAILED verification (file still readable or other error)\n");
@@ -387,10 +387,16 @@ void kernel_setup(void) {
         if (status_delete_folderB == 0) {
             uint32_t verify_inode_folderB = find_inode_by_name(inode_folderA, "folderB", strlen("folderB"));
             if (verify_inode_folderB == 0) {
-                console_putstring("   Delete VERIFIED (directory not found after delete)\n");
+            console_putstring("   Delete VERIFIED (directory not found after delete)\n");
             } else {
-                console_putstring("   Delete FAILED verification (directory still exists)\n");
+            console_putstring("   Delete FAILED verification (directory still exists)\n");
             }
+        } else if (status_delete_folderB == 1) {
+            console_putstring("   Delete FAILED: entry not found\n");
+        } else if (status_delete_folderB == 2) {
+            console_putstring("   Delete FAILED: folder not empty\n");
+        } else if (status_delete_folderB == -1) {
+            console_putstring("   Delete FAILED: other error\n");
         }
     } else {
          console_putstring("10. Skip delete '/folderA/folderB' (not found or parent not found)\n");

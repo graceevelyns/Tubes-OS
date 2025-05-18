@@ -397,17 +397,22 @@ bool is_directory_empty(uint32_t inode) {
 int8_t read_directory(struct EXT2DriverRequest *request) {
     struct EXT2Inode parent_inode;
     if (read_inode(&parent_inode, request->parent_inode) != 0) {
-        return 3;
+        return -1; // Error: parent inode not found
     }
 
     if (!(parent_inode.i_mode & EXT2_S_IFDIR)) {
-        return 1;
+        return -1; // Error: parent inode is not a directory
     }
 
     uint8_t dir_buffer[BLOCK_SIZE];
     read_blocks(dir_buffer, parent_inode.i_block[0], 1);
 
     struct EXT2DirectoryEntry *entry = (struct EXT2DirectoryEntry *)dir_buffer;
+    
+    if (!(entry->file_type & EXT2_FT_DIR)) {
+        return 1; // Error: entry is not a directory
+    }
+
     while ((uint8_t *)entry < dir_buffer + BLOCK_SIZE) {
         if (entry->inode != 0 && 
             entry->name_len == request->name_len &&
@@ -416,22 +421,22 @@ int8_t read_directory(struct EXT2DriverRequest *request) {
             struct EXT2Inode dir_inode;
             read_inode(&dir_inode, entry->inode);
             read_blocks(request->buf, dir_inode.i_block[0], 1);
-            return 0;
+            return 0; // Success
         }
         entry = get_next_directory_entry(entry);
     }
     
-    return 2;
+    return 2; // Error: entry not found
 }
 
 int8_t read(struct EXT2DriverRequest request) {
     struct EXT2Inode parent_inode;
     if (read_inode(&parent_inode, request.parent_inode) != 0) {
-        return 4;
+        return -1; // Error: parent inode not found
     }
 
     if (!(parent_inode.i_mode & EXT2_S_IFDIR)) {
-        return 4;
+        return -1; // Error: parent inode is not a directory
     }
 
     uint8_t dir_buffer[BLOCK_SIZE];
@@ -447,21 +452,21 @@ int8_t read(struct EXT2DriverRequest request) {
             read_inode(&file_inode, entry->inode);
             
             if (!(file_inode.i_mode & EXT2_S_IFREG)) {
-                return 1;
+                return 1; // Error: not a regular file
             }
             
             if (file_inode.i_size > request.buffer_size) {
-                return 2;
+                return -1; // Error: buffer size too small
             }
             
             uint32_t blocks_to_read = (file_inode.i_size + BLOCK_SIZE - 1) / BLOCK_SIZE;
             read_blocks(request.buf, file_inode.i_block[0], blocks_to_read);
-            return 0;
+            return 0; // Success
         }
         entry = get_next_directory_entry(entry);
     }
     
-    return 3;
+    return 2; // Error: entry not found
 }
 
 int8_t write(struct EXT2DriverRequest *request) {
@@ -477,7 +482,7 @@ int8_t write(struct EXT2DriverRequest *request) {
     uint16_t current_processing_offset = 0;
 
     if (read_inode(&parent_inode_struct, request->parent_inode) != 0) {
-        return 20;
+        return -1;
     }
     if (!(parent_inode_struct.i_mode == EXT2_S_IFDIR)) {
         return 2;
@@ -542,7 +547,7 @@ int8_t write(struct EXT2DriverRequest *request) {
     } else { // Entri belum ada, buat baru
         target_inode_num = allocate_node();
         if (target_inode_num == 0) {
-            return 3; // Tidak ada inode bebas
+            return -1; // Tidak ada inode bebas
         }
         memset(&target_inode_struct, 0, sizeof(struct EXT2Inode));
 
@@ -631,7 +636,7 @@ int8_t write(struct EXT2DriverRequest *request) {
                 parent_inode_struct.i_block[0] = allocate_block(inode_to_bgd(request->parent_inode));
                 if (parent_inode_struct.i_block[0] == 0) {
                     deallocate_node(target_inode_num); // Rollback
-                    return 4; // Gagal alokasi blok untuk parent
+                    return -1; // Gagal alokasi blok untuk parent
                 }
                 parent_inode_struct.i_size = BLOCK_SIZE; // Set ukuran direktori induk
             }
@@ -644,16 +649,16 @@ int8_t write(struct EXT2DriverRequest *request) {
                 uint32_t dir_bgd_idx = inode_to_bgd(target_inode_num);
                 if(dir_bgd_idx < GROUPS_COUNT) {
                     struct EXT2BlockGroupDescriptorTable temp_bgd_table; // Baca, modifikasi, tulis
-                    read_blocks(&temp_bgd_table, 2, 1);
+                    read_blocks(&temp_bgd_table, BGD_TABLE_SECTOR, 1);
                     temp_bgd_table.table[dir_bgd_idx].bg_used_dirs_count++;
-                    write_blocks(&temp_bgd_table, 2, 1);
+                    write_blocks(&temp_bgd_table, BGD_TABLE_SECTOR, 1);
                     bgd_table.table[dir_bgd_idx].bg_used_dirs_count = temp_bgd_table.table[dir_bgd_idx].bg_used_dirs_count; // Update cache global
                 }
             }
 
         } else { // Tidak ada tempat untuk entri baru
             deallocate_node(target_inode_num); // Rollback alokasi inode
-            return 4; // Direktori Penuh
+            return -1; // Direktori Penuh
         }
     }
     return 0; // Sukses
@@ -663,7 +668,7 @@ int8_t delete(struct EXT2DriverRequest request) {
     struct EXT2Inode parent_inode;
     if (read_inode(&parent_inode, request.parent_inode) != 0 || 
         !(parent_inode.i_mode & EXT2_S_IFDIR)) {
-        return 3;
+        return 1; // Parent inode tidak valid atau bukan direktori
     }
 
     uint8_t dir_buffer[BLOCK_SIZE];
@@ -684,18 +689,18 @@ int8_t delete(struct EXT2DriverRequest request) {
         entry = get_next_directory_entry(entry);
     }
 
-    if (!found) return 1;
+    if (!found) return 1; // Entri tidak ditemukan
 
     struct EXT2Inode target_inode;
     read_inode(&target_inode, entry->inode);
     
     if (request.is_directory) {
         if (!(target_inode.i_mode & EXT2_S_IFDIR)) {
-            return 1;
+            return 1; // Konflik: ingin hapus direktori, tapi ada berkas dengan nama sama
         }
         
         if (!is_directory_empty(entry->inode)) {
-            return 2;
+            return 2; // Direktori tidak kosong
         }
     }
 
@@ -708,7 +713,7 @@ int8_t delete(struct EXT2DriverRequest request) {
     }
 
     write_blocks(dir_buffer, parent_inode.i_block[0], 1);
-    return 0;
+    return 0; // Sukses
 }
 
 
