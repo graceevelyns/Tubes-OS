@@ -81,7 +81,7 @@ static uint32_t allocate_block(uint32_t preferred_bgd) {
     return 0;
 }
 
-static int read_inode(struct EXT2Inode *inode, uint32_t inode_num) {
+int read_inode(struct EXT2Inode *inode, uint32_t inode_num) {
     uint32_t bgd_index = inode_to_bgd(inode_num);
     uint32_t local_index = inode_to_local(inode_num);
     uint32_t inode_table_block = bgd_table.table[bgd_index].bg_inode_table;
@@ -96,23 +96,17 @@ static int read_inode(struct EXT2Inode *inode, uint32_t inode_num) {
     return 0;
 }
 
-void init_empty_inode(struct EXT2Inode *inode) {
-    memset(inode, 0, sizeof(struct EXT2Inode));
-    inode->i_mode = EXT2_FT_UNKNOWN;
-    inode->i_size = 0;
-    inode->i_blocks = 0;
-    inode->i_block[0] = 0;
-    inode->i_block[1] = 0;
-    inode->i_block[2] = 0;
-    inode->i_block[3] = 0;
-    inode->i_block[4] = 0;
-    inode->i_block[5] = 0;
-    inode->i_block[6] = 0;
-    inode->i_block[7] = 0;
-    inode->i_block[8] = 0;
-    inode->i_block[9] = 0;
+void set_bit_on(struct BlockBuffer *bitmap, uint32_t index) {
+    bitmap->buf[index / 8] |= (1 << (index % 8));
 }
 
+void set_bit_off(struct BlockBuffer *bitmap, uint32_t index) {
+    bitmap->buf[index / 8] &= ~(1 << (index % 8));
+}
+
+uint8_t get_bit(struct BlockBuffer *bitmap, uint32_t index) {
+    return (bitmap->buf[index / 8] & (1 << (index % 8))) != 0;
+}
 
 
 /**
@@ -206,14 +200,35 @@ bool is_empty_storage(void) {
     return memcmp(&block_buffer, fs_signature, BLOCK_SIZE);
 }
 
-void create_ext2(void) {
-    // Wirte fs_signature to boot sector
-    write_blocks(fs_signature, BOOT_SECTOR, 1);
 
+/*
+-- Role of this function --
+First block group:
+1. write fs_signature to boot sector
+2. initialize superblock
+3. initialize block group descriptor table
+4. initialize block bitmap and inode bitmap
+5. initialize inode table
+6. initialize root directory
+7. write all of the above to disk according to the ext2 filesystem specification:
+    - superblock at block 2
+    - block group descriptor table at block 3
+    - block bitmap at block 4
+    - inode bitmap at block 5
+    - inode table at block 6
+    - root directory at block 7
+
+Rest of the block groups:
+Because rest of block groups only contains block bitmap, inode bitmap, and inode table and 
+are not yet used (all data are still 0), we can ignore them for now. But, their positions
+must be initialized in the BGDT.
+*/
+void create_ext2(void) {
+    
     memset(&superblock, 0, sizeof(struct EXT2Superblock));
     superblock.s_inodes_count = INODES_PER_GROUP * GROUPS_COUNT;
     superblock.s_blocks_count = DISK_SPACE / BLOCK_SIZE;
-
+    
     superblock.s_free_blocks_count = superblock.s_blocks_count;
     superblock.s_free_inodes_count = superblock.s_inodes_count;
     superblock.s_first_data_block = 2;
@@ -221,136 +236,94 @@ void create_ext2(void) {
     superblock.s_blocks_per_group = BLOCKS_PER_GROUP;
     superblock.s_inodes_per_group = INODES_PER_GROUP;
     superblock.s_magic = EXT2_SUPER_MAGIC;
-
-    // Superblock di byte 512 (block group 0, block 1)
-    write_blocks(&superblock, 1, 1);
-
     
     memset(&bgd_table, 0, sizeof(struct EXT2BlockGroupDescriptorTable));
     
-    // Penetapan nomor blok untuk metadata BGD 0
-    // 0 -> BOOT_SECTOR
-    // 1 -> kosong
-    // 2 -> Superblock
-    // 3 -> BGD Table
-    // 4 -> Block Bitmap BGD 0
-    // 5 -> Inode Bitmap BGD 0
-    // 6 -> Inode Table BGD 0
-    
-    // Inisialisasi BGD entries untuk grup lainnya
+    // Penetapan nomor blok untuk metadata BG 0
+    // 0 -> BOOT_SECTOR (1 block)
+    // 1 -> kosong (1 block)
+    // 2 -> Superblock (1 block)
+    // 3 -> BGD Table (1 block)
+    // 4 -> Block Bitmap BG 0 (1 block)
+    // 5 -> Inode Bitmap BG 0 (1 block)
+    // 6 -> Inode Table BG 0 (16 blocks)
+    // total 22 blocks used in BG 0
     
     for (unsigned int i = 0; i < GROUPS_COUNT; i++) {
         if (i > 0) {
-            bgd_table.table[i].bg_block_bitmap = 3 + i * BLOCKS_PER_GROUP;
-            bgd_table.table[i].bg_inode_bitmap = 4 + i * BLOCKS_PER_GROUP;
-            bgd_table.table[i].bg_inode_table = 5 + i * BLOCKS_PER_GROUP;
+            bgd_table.table[i].bg_block_bitmap = i * BLOCKS_PER_GROUP;
+            bgd_table.table[i].bg_inode_bitmap = i * BLOCKS_PER_GROUP + 1;
+            bgd_table.table[i].bg_inode_table = i * BLOCKS_PER_GROUP + 2;
+            bgd_table.table[i].bg_free_blocks_count = BLOCKS_PER_GROUP - 3;
+            bgd_table.table[i].bg_free_inodes_count = INODES_PER_GROUP;
+            bgd_table.table[i].bg_used_dirs_count = 0; // No directories created yet
         } else {
-            bgd_table.table[i].bg_block_bitmap = 3;
-            bgd_table.table[i].bg_inode_bitmap = 4;
-            bgd_table.table[i].bg_inode_table = 5;
+            bgd_table.table[i].bg_block_bitmap = 4;
+            bgd_table.table[i].bg_inode_bitmap = 5;
+            bgd_table.table[i].bg_inode_table = 6;
+            bgd_table.table[i].bg_free_blocks_count = BLOCKS_PER_GROUP - 7; // 7 blocks are used for superblock, bgd table, block bitmap, and inode bitmap
+            bgd_table.table[i].bg_free_inodes_count = INODES_PER_GROUP;
+            bgd_table.table[i].bg_used_dirs_count = 1; // Root directory
         }
-        bgd_table.table[i].bg_free_blocks_count = BLOCKS_PER_GROUP - 3; // 3 blocks are used for superblock, bgd table, and block bitmap
-        bgd_table.table[i].bg_free_inodes_count = INODES_PER_GROUP - 1; // 1 inode is used for root directory
-        bgd_table.table[i].bg_used_dirs_count = 0; // No directories created yet
         bgd_table.table[i].bg_pad = 0; // Padding
         bgd_table.table[i].bg_reserved[0] = 0; // Reserved
         bgd_table.table[i].bg_reserved[1] = 0; // Reserved
         bgd_table.table[i].bg_reserved[2] = 0; // Reserved
     }
     
-    // block group descriptor table di byte 1024 (block group 0, block 2)
-    write_blocks(&bgd_table, 2, 1);
-
+    
     // ============================================================================
-    // // Inisialisasi bitmap kosong untuk block bitmap dan inode bitmap
+    // Inisialisasi bitmap untuk block bitmap dan inode bitmap
     // ============================================================================
-
-    // placeholder block bitmap
+    // 22 bit pertama (0-21) pada block bitmap bernilai on (BOOT_SECTOR sampai Inode Table), sisanya off
+    // bit pertama pada inode bitmap bernilai on (root inode), sisanya off
+    
+    // Inisialisasi block bitmap
     struct BlockBuffer block_bitmap_buffer;
-    memset(block_bitmap_buffer.buf, 0, BLOCK_SIZE); 
-    for (unsigned int i = 0; i < BLOCK_SIZE; i++) {
-        block_bitmap_buffer.buf[i] = 'B';
+    memset(block_bitmap_buffer.buf, 0, BLOCK_SIZE);
+    for (uint32_t i = 0; i < BLOCKS_PER_GROUP; i++) {
+        if (i < 22) {
+            set_bit_on(&block_bitmap_buffer, i);
+        } else {
+            set_bit_off(&block_bitmap_buffer, i);
+        }
     }
-
-    write_blocks(block_bitmap_buffer.buf, bgd_table.table[0].bg_block_bitmap, 1);
-
-    // placeholder inode bitmap
+    
+    
+    // Inisialisasi inode bitmap
     struct BlockBuffer inode_bitmap_buffer;
     memset(inode_bitmap_buffer.buf, 0, BLOCK_SIZE);
-    for (unsigned int i = 0; i < BLOCK_SIZE; i++) {
-        inode_bitmap_buffer.buf[i] = 'I';
+    for (uint32_t i = 0; i < INODES_PER_GROUP; i++) {
+        if (i == 0) {
+            set_bit_on(&inode_bitmap_buffer, i);
+        } else {
+            set_bit_off(&inode_bitmap_buffer, i);
+        }
     }
 
+    // Inisialisasi inode table dengan inode pertama (root inode)
+    struct EXT2Inode root_inode_struct;
+    memset(&root_inode_struct, 0, sizeof(struct EXT2Inode));
+    uint32_t root_inode_index = allocate_node();
+    init_directory_table(&root_inode_struct, root_inode_index, root_inode_index);
+
+    
+    // ============================================================================
+    // Tulis semua metadata ke disk
+    // ============================================================================
+    
+    // boot sector (fs_signature) di byte 0 (0x0)
+    write_blocks(fs_signature, BOOT_SECTOR, 1);
+    // Superblock di byte 1024 (block group 0, block 2) (0x400)
+    write_blocks(&superblock, 2, 1);
+    // block group descriptor table di byte 1536 (block group 0, block 3) (0x600)
+    write_blocks(&bgd_table, 3, 1);
+    // block bitmap di byte 2048 (block group 0, block 4) (0x800)
+    write_blocks(block_bitmap_buffer.buf, bgd_table.table[0].bg_block_bitmap, 1);
+    // inode bitmap di byte 2560 (block group 0, block 5) (0xA00)
     write_blocks(inode_bitmap_buffer.buf, bgd_table.table[0].bg_inode_bitmap, 1);
 
-    // struct BlockBuffer empty_bitmap_buffer;
-    // memset(empty_bitmap_buffer.buf, 0, BLOCK_SIZE); // Semua bit 0 (bebas)
 
-    // uint32_t total_blocks_used_for_metadata_precise = 0;
-    // // Blok 0 (BOOT_SECTOR) sudah dipakai untuk fs_signature
-    // // Blok 1 untuk Superblock
-    // // Blok 2 untuk BGD Table
-    // total_blocks_used_for_metadata_precise = 1 + 1 + 1; // Boot, Superblock, BGDT
-
-    // // Inisialisasi dan tulis bitmaps, kurangi free_blocks_count di BGD
-    // for (unsigned int i = 0; i < GROUPS_COUNT; i++) {
-    //     write_blocks(empty_bitmap_buffer.buf, bgd_table.table[i].bg_block_bitmap, 1);
-    //     total_blocks_used_for_metadata_precise++;
-    //     bgd_table.table[i].bg_free_blocks_count--; // Untuk block bitmap itu sendiri
-
-    //     write_blocks(empty_bitmap_buffer.buf, bgd_table.table[i].bg_inode_bitmap, 1);
-    //     total_blocks_used_for_metadata_precise++;
-    //     bgd_table.table[i].bg_free_blocks_count--; // Untuk inode bitmap itu sendiri
-
-    //     for (uint32_t k = 0; k < INODES_TABLE_BLOCK_COUNT; ++k) {
-    //         write_blocks(empty_bitmap_buffer.buf, bgd_table.table[i].bg_inode_table + k, 1);
-    //         total_blocks_used_for_metadata_precise++;
-    //         bgd_table.table[i].bg_free_blocks_count--; // Untuk blok inode table
-    //     }
-    // }
-    
-    // // Baca kembali block bitmap BGD 0 untuk menandai metadata
-    // struct BlockBuffer bgd0_block_bitmap_actual;
-    // read_blocks(bgd0_block_bitmap_actual.buf, bgd_table.table[0].bg_block_bitmap, 1);
-
-    // if ( (BOOT_SECTOR / BLOCKS_PER_GROUP) == 0 ) {
-    //     uint32_t boot_sector_idx_in_group = BOOT_SECTOR % BLOCKS_PER_GROUP;
-    //     if (!(bgd0_block_bitmap_actual.buf[boot_sector_idx_in_group/8] & (1 << (boot_sector_idx_in_group%8)))) {
-    //     }
-    //     bgd0_block_bitmap_actual.buf[boot_sector_idx_in_group/8] |= (1 << (boot_sector_idx_in_group%8));
-    // }
-
-    // if ( (1 / BLOCKS_PER_GROUP) == 0 ) {
-    //     uint32_t sb_idx_in_group = 1 % BLOCKS_PER_GROUP;
-    //     bgd0_block_bitmap_actual.buf[sb_idx_in_group/8] |= (1 << (sb_idx_in_group%8));
-    // }
-    
-    // if ( (2 / BLOCKS_PER_GROUP) == 0 ) {
-    //     uint32_t bgdt_idx_in_group = 2 % BLOCKS_PER_GROUP;
-    //     bgd0_block_bitmap_actual.buf[bgdt_idx_in_group/8] |= (1 << (bgdt_idx_in_group%8));
-    // }
-
-    // // Tandai block bitmap, inode bitmap, dan inode table milik BGD 0 di block bitmap BGD 0
-    // uint32_t bb0_num_global = bgd_table.table[0].bg_block_bitmap;
-    // if ( (bb0_num_global / BLOCKS_PER_GROUP) == 0 ) {
-    //     bgd0_block_bitmap_actual.buf[(bb0_num_global % BLOCKS_PER_GROUP)/8] |= (1 << ((bb0_num_global % BLOCKS_PER_GROUP)%8));
-    // }
-    // uint32_t ib0_num_global = bgd_table.table[0].bg_inode_bitmap;
-    //  if ( (ib0_num_global / BLOCKS_PER_GROUP) == 0 ) {
-    //     bgd0_block_bitmap_actual.buf[(ib0_num_global % BLOCKS_PER_GROUP)/8] |= (1 << ((ib0_num_global % BLOCKS_PER_GROUP)%8));
-    // }
-    // for (uint32_t k = 0; k < INODES_TABLE_BLOCK_COUNT; ++k) {
-    //     uint32_t it0_k_num_global = bgd_table.table[0].bg_inode_table + k;
-    //     if ( (it0_k_num_global / BLOCKS_PER_GROUP) == 0 ) {
-    //          bgd0_block_bitmap_actual.buf[(it0_k_num_global % BLOCKS_PER_GROUP)/8] |= (1 << ((it0_k_num_global % BLOCKS_PER_GROUP)%8));
-    //     }
-    // }
-    // write_blocks(bgd0_block_bitmap_actual.buf, bgd_table.table[0].bg_block_bitmap, 1);
-    
-    // superblock.s_free_blocks_count = 0;
-    // for(unsigned int i=0; i < GROUPS_COUNT; ++i) {
-    //     superblock.s_free_blocks_count += bgd_table.table[i].bg_free_blocks_count;
-    // }
     
 
 
@@ -737,18 +710,21 @@ int8_t delete(struct EXT2DriverRequest request) {
 
 
 uint32_t allocate_node(void) {
+    // cari inode bitmap yang free
     for (uint32_t bgd_index = 0; bgd_index < GROUPS_COUNT; bgd_index++) {
+        // jika tidak ada inode yang free, lanjut ke grup berikutnya
         if (bgd_table.table[bgd_index].bg_free_inodes_count == 0) {
             continue;
         }
         
-        uint8_t inode_bitmap[BLOCK_SIZE];
-        read_blocks(inode_bitmap, bgd_table.table[bgd_index].bg_inode_bitmap, 1);
+        // baca inode bitmap
+        struct BlockBuffer inode_bitmap;
+        read_blocks(inode_bitmap.buf, bgd_table.table[bgd_index].bg_inode_bitmap, 1);
         
         for (uint32_t i = 0; i < INODES_PER_GROUP; i++) {
-            if (!(inode_bitmap[i/8] & (1 << (i%8)))) {
-                inode_bitmap[i/8] |= (1 << (i%8));
-                write_blocks(inode_bitmap, bgd_table.table[bgd_index].bg_inode_bitmap, 1);
+            if (!get_bit(&inode_bitmap, i)) {
+                set_bit_on(&inode_bitmap, i);
+                write_blocks(&inode_bitmap, bgd_table.table[bgd_index].bg_inode_bitmap, 1);
                 
                 bgd_table.table[bgd_index].bg_free_inodes_count--;
                 superblock.s_free_inodes_count--;
@@ -855,12 +831,14 @@ void allocate_node_blocks(void *ptr, struct EXT2Inode *node, uint32_t preferred_
     uint32_t blocks_needed = node->i_blocks;
     uint32_t blocks_allocated = 0;
     
+    // direct blocks
     for (uint32_t i = 0; i < 12 && blocks_allocated < blocks_needed; i++) {
         node->i_block[i] = allocate_block(preferred_bgd);
         write_blocks((uint8_t *)ptr + blocks_allocated * BLOCK_SIZE, node->i_block[i], 1);
         blocks_allocated++;
     }
     
+    // indirect blocks
     if (blocks_allocated < blocks_needed) {
         uint32_t indirect[BLOCK_SIZE/sizeof(uint32_t)] = {0};
         node->i_block[12] = allocate_block(preferred_bgd);
