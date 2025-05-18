@@ -50,7 +50,10 @@ kernel_execute_user_program:
 
     iret
 
-
+set_tss_register:
+    mov ax, 0x28 | 0   ; GDT TSS Selector, ring 0
+    ltr ax
+    ret
 
 ; More details: https://en.wikibooks.org/wiki/X86_Assembly/Protected_Mode
 load_gdt:
