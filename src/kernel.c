@@ -85,61 +85,63 @@ void kernel_setup(void) {
     int8_t status_mkdir_folderA = write(&req_mkdir_folderA);
     print_status_helper("2. Create directory '/folderA': ", status_mkdir_folderA);
     
-    uint32_t inode_folderA = 3;
-    struct EXT2Inode harusnya_folderA;
-    read_inode(&harusnya_folderA, inode_folderA);
-    char* folderA_name = get_entry_name(&harusnya_folderA.i_block[0]);
-    if (status_mkdir_folderA == 0) {
-        console_putstring("2. FolderA created successfully\n");
-        console_putstring("FolderA inode: ");
-        console_putstring(folderA_name);
-        console_putstring("\n");
-    } else {
-        console_putstring("2. Failed to create folderA\n");
-    }
+    // uint32_t inode_folderA = 3;
+    // struct EXT2Inode harusnya_folderA;
+    // read_inode(&harusnya_folderA, inode_folderA);
+    // char* folderA_name = get_entry_name(&harusnya_folderA.i_block[0]);
     // if (status_mkdir_folderA == 0) {
-    //     uint8_t root_dir_buffer[BLOCK_SIZE];
-    //     struct EXT2Inode root_inode_info;
-    //     // Pastikan read_inode dideklarasikan di ext2.h dan diimplementasikan di ext2.c
-    //     // Tipe return value read_inode (int pada catatan compiler) harus diperiksa
-    //     if(read_inode(&root_inode_info, 1) == 0) { // Asumsi 0 berarti sukses
-    //         if (root_inode_info.i_blocks > 0 && root_inode_info.i_block[0] != 0) {
-    //             read_blocks(root_dir_buffer, root_inode_info.i_block[0], 1); 
-    //             struct EXT2DirectoryEntry *entry = (struct EXT2DirectoryEntry *)root_dir_buffer;
-    //             uint16_t offset = 0;
-    //             // Gunakan i_size dari inode direktori sebagai batas iterasi
-    //             while(offset < root_inode_info.i_size && entry->inode != 0) { 
-    //                 if (entry->rec_len == 0) break; // Safety break
-    //                 char *entry_name = get_entry_name(entry);
-    //                 if (entry->name_len == 7 && memcmp(entry_name, "folderA", 7) == 0) {
-    //                     inode_folderA = entry->inode;
-    //                     // (opsional: print inode_folderA)
-    //                     break;
-    //                 }
-    //                 offset += entry->rec_len;
-    //                 // Hindari membaca di luar buffer yang dialokasikan untuk direktori
-    //                 if (offset >= root_inode_info.i_size || offset >= BLOCK_SIZE) break; 
-    //                 entry = (struct EXT2DirectoryEntry *) (root_dir_buffer + offset);
-    //             }
-    //         }
-    //     }
+    //     console_putstring("2. FolderA created successfully\n");
+    //     console_putstring("FolderA inode: ");
+    //     console_putstring(folderA_name);
+    //     console_putstring("\n");
+    // } else {
+    //     console_putstring("2. Failed to create folderA\n");
     // }
+    uint32_t inode_folderA = 0;
+    if (status_mkdir_folderA == 0) {
+        uint8_t root_dir_buffer[BLOCK_SIZE];
+        struct EXT2Inode root_inode_info;
+        // Pastikan read_inode dideklarasikan di ext2.h dan diimplementasikan di ext2.c
+        // Tipe return value read_inode (int pada catatan compiler) harus diperiksa
+        if(read_inode(&root_inode_info, 1) == 0) { // Asumsi 0 berarti sukses
+            if (root_inode_info.i_blocks > 0 && root_inode_info.i_block[0] != 0) {
+                read_blocks(root_dir_buffer, root_inode_info.i_block[0], 1); 
+                struct EXT2DirectoryEntry *entry = (struct EXT2DirectoryEntry *)root_dir_buffer;
+                uint16_t offset = 0;
+                // Gunakan i_size dari inode direktori sebagai batas iterasi
+                while(offset < root_inode_info.i_size && entry->inode != 0) { 
+                    if (entry->rec_len == 0) break; // Safety break
+                    char *entry_name = get_entry_name(entry);
+                    if (entry->name_len == 7 && memcmp(entry_name, "folderA", 7) == 0) {
+                        inode_folderA = entry->inode;
+                        // (opsional: print inode_folderA)
+                        break;
+                    }
+                    offset += entry->rec_len;
+                    // Hindari membaca di luar buffer yang dialokasikan untuk direktori
+                    if (offset >= root_inode_info.i_size || offset >= BLOCK_SIZE) break; 
+                    entry = (struct EXT2DirectoryEntry *) (root_dir_buffer + offset);
+                }
+            }
+        }
+    }
+    print_status_helper("   Find inode for '/folderA': ", inode_folderA);
 
     // 3. Buat file di dalam /folderA: /folderA/file1.txt
-    // if (inode_folderA != 0) {
-    //     struct EXT2DriverRequest req_file_in_folderA;
-    //     req_file_in_folderA.parent_inode = inode_folderA; 
-    //     req_file_in_folderA.is_directory = false;
-    //     req_file_in_folderA.name = "file1.txt";
-    //     req_file_in_folderA.name_len = 9; 
-    //     // char file_content_file1[] = "Isi dari file1 di dalam folderA.";
-    //     // req_file_in_folderA.buffer_size = strlen(file_content_file1);
-    //     // req_file_in_folderA.buf = file_content_file1;
-    //     int8_t status_file_in_folderA = write(&req_file_in_folderA);
-    //     print_status_helper("3. Create '/folderA/file1.txt': ", status_file_in_folderA);
-    // } else {
-    //     console_putstring("3. Skip create '/folderA/file1.txt' (folderA not found/created)\n");
-    // }
+    if (inode_folderA != 0) {
+        struct EXT2DriverRequest req_file_in_folderA;
+        req_file_in_folderA.parent_inode = inode_folderA; 
+        req_file_in_folderA.is_directory = false;
+        req_file_in_folderA.name = "file1.txt";
+        req_file_in_folderA.name_len = 9; 
+        // char file_content_file1[] = "Isi dari file1 di dalam folderA.";
+        // req_file_in_folderA.buffer_size = strlen(file_content_file1);
+        // req_file_in_folderA.buf = file_content_file1;
+        int8_t status_file_in_folderA = write(&req_file_in_folderA);
+        print_status_helper("3. Create '/folderA/file1.txt': ", status_file_in_folderA);
+    } else {
+        console_putstring("3. Skip create '/folderA/file1.txt' (folderA not found/created)\n");
+    }
 
     // Contoh untuk tes 4 (pembuatan folderB):
     uint32_t inode_folderB = 0; 

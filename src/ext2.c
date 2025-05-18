@@ -90,20 +90,38 @@ static uint32_t allocate_block(uint32_t preferred_bgd) {
 
 // TODO
 int read_inode(struct EXT2Inode *inode, uint32_t inode_num) {
+    if (inode_num == 0) { // Inode 0 tidak valid
+        return -1; // Atau kode error spesifik
+    }
     uint32_t bgd_index = inode_to_bgd(inode_num);
     uint32_t local_index = inode_to_local(inode_num);
+
+    // Pastikan bgd_index valid
+    if (bgd_index >= GROUPS_COUNT) {
+        return -1; // Error: bgd_index di luar batas
+    }
+
+    // Baca inode bitmap
+    struct BlockBuffer inode_bitmap_buffer;
+    read_blocks(inode_bitmap_buffer.buf, bgd_table.table[bgd_index].bg_inode_bitmap, 1);
+
+    // Periksa apakah inode dialokasikan di bitmap
+    if (!get_bit(&inode_bitmap_buffer, local_index)) {
+        return -2; // Error: Inode tidak dialokasikan di bitmap
+                   // (gunakan kode error yang berbeda untuk membedakan dari I/O error lainnya)
+    }
+
+    // Lanjutkan dengan membaca inode dari tabel jika bit di bitmap sudah di-set
     uint32_t inode_table_block = bgd_table.table[bgd_index].bg_inode_table;
-    
     uint32_t block_offset = (local_index * sizeof(struct EXT2Inode)) / BLOCK_SIZE;
     uint32_t byte_offset = (local_index * sizeof(struct EXT2Inode)) % BLOCK_SIZE;
     
-    uint8_t block_buffer[BLOCK_SIZE];
-    read_blocks(block_buffer, inode_table_block + block_offset, 1);
+    uint8_t block_buffer_inode[BLOCK_SIZE]; // Gunakan nama variabel yang berbeda
+    read_blocks(block_buffer_inode, inode_table_block + block_offset, 1);
     
-    memcpy(inode, block_buffer + byte_offset, sizeof(struct EXT2Inode));
-    return 0;
+    memcpy(inode, block_buffer_inode + byte_offset, sizeof(struct EXT2Inode));
+    return 0; // Sukses
 }
-
 
 
 
@@ -459,7 +477,7 @@ int8_t write(struct EXT2DriverRequest *request) {
     uint16_t current_processing_offset = 0;
 
     if (read_inode(&parent_inode_struct, request->parent_inode) != 0) {
-        return 2;
+        return 20;
     }
     if (!(parent_inode_struct.i_mode == EXT2_S_IFDIR)) {
         return 2;
@@ -843,10 +861,42 @@ void allocate_node_blocks(void *ptr, struct EXT2Inode *node, uint32_t preferred_
     }
 }
 
-void sync_node(struct EXT2Inode *node, uint32_t inode) {
-    uint32_t bgd_index = inode_to_bgd(inode);
-    uint32_t local_index = inode_to_local(inode);
-    uint32_t inode_table_block = bgd_table.table[bgd_index].bg_inode_table;
-    
-    write_blocks(node, inode_table_block + (local_index * sizeof(struct EXT2Inode)) / BLOCK_SIZE, 1);
+void sync_node(struct EXT2Inode *node_to_sync, uint32_t inode_num) {
+    if (inode_num == 0) {
+        // Inode 0 tidak valid dan tidak boleh disinkronkan
+        return;
+    }
+
+    uint32_t bgd_index = inode_to_bgd(inode_num);
+    uint32_t local_index = inode_to_local(inode_num); // Indeks 0-based dalam grup
+
+    // Pastikan bgd_index valid
+    if (bgd_index >= GROUPS_COUNT) {
+        // Tambahkan penanganan error jika diperlukan (misalnya, log atau panic)
+        return;
+    }
+
+    uint32_t inode_table_start_block = bgd_table.table[bgd_index].bg_inode_table;
+
+    // Hitung di blok mana dalam tabel inode, inode ini berada
+    uint32_t block_offset_in_table = (local_index * sizeof(struct EXT2Inode)) / BLOCK_SIZE;
+    // Nomor blok disk aktual yang berisi inode ini
+    uint32_t target_disk_block = inode_table_start_block + block_offset_in_table;
+
+    // Hitung offset byte dari inode di dalam blok disk tersebut
+    uint32_t offset_in_disk_block = (local_index * sizeof(struct EXT2Inode)) % BLOCK_SIZE;
+
+    // Buat buffer seukuran satu blok disk
+    struct BlockBuffer disk_block_buffer;
+
+    // Baca blok yang ada dari disk ke buffer
+    // (Asumsi read_blocks tidak akan gagal dalam skenario normal ini,
+    //  tapi dalam OS sungguhan, Anda akan memeriksa return value)
+    read_blocks(disk_block_buffer.buf, target_disk_block, 1);
+
+    // Salin data inode yang diperbarui ke posisi yang benar di dalam buffer
+    memcpy(disk_block_buffer.buf + offset_in_disk_block, node_to_sync, sizeof(struct EXT2Inode));
+
+    // Tulis kembali seluruh blok yang telah dimodifikasi ke disk
+    write_blocks(disk_block_buffer.buf, target_disk_block, 1);
 }
