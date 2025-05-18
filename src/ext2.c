@@ -26,53 +26,60 @@ const uint8_t fs_signature[BLOCK_SIZE] = {
 /* ====================== UTILITY FUNCTIONS ====================== */
 
 
+void set_bit_on(struct BlockBuffer *bitmap, uint32_t index) {
+    bitmap->buf[index / 8] |= (1 << (index % 8));
+}
 
+void set_bit_off(struct BlockBuffer *bitmap, uint32_t index) {
+    bitmap->buf[index / 8] &= ~(1 << (index % 8));
+}
+
+uint8_t get_bit(struct BlockBuffer *bitmap, uint32_t index) {
+    return (bitmap->buf[index / 8] & (1 << (index % 8))) != 0;
+}
 
 
 static uint32_t allocate_block(uint32_t preferred_bgd) {
     struct BlockBuffer local_block_bitmap_buffer;
 
-   
+    // Try from preferred_bgd to GROUPS_COUNT-1
     for (uint32_t bgd_index = preferred_bgd; bgd_index < GROUPS_COUNT; bgd_index++) {
-        if (bgd_table.table[bgd_index].bg_free_blocks_count == 0) {
-            continue;
-        }
-        
+        if (bgd_table.table[bgd_index].bg_free_blocks_count == 0) continue;
+
         read_blocks(local_block_bitmap_buffer.buf, bgd_table.table[bgd_index].bg_block_bitmap, 1);
-        
+
         for (uint32_t i = 0; i < BLOCKS_PER_GROUP; i++) {
-            if (!(local_block_bitmap_buffer.buf[i/8] & (1 << (i%8)))) {
-                local_block_bitmap_buffer.buf[i/8] |= (1 << (i%8));
+            if (!get_bit(&local_block_bitmap_buffer, i)) {
+                set_bit_on(&local_block_bitmap_buffer, i);
                 write_blocks(local_block_bitmap_buffer.buf, bgd_table.table[bgd_index].bg_block_bitmap, 1);
-                
+
                 bgd_table.table[bgd_index].bg_free_blocks_count--;
                 superblock.s_free_blocks_count--;
-                write_blocks(&bgd_table, 2, 1);
-                write_blocks(&superblock, 1, 1);
-                
+                write_blocks(&bgd_table, BGD_TABLE_SECTOR, 1);
+                write_blocks(&superblock, SUPERBLOCK_SECTOR, 1);
+
                 return bgd_index * BLOCKS_PER_GROUP + i;
             }
         }
     }
 
+    // If not found, try from 0 to preferred_bgd-1
     if (preferred_bgd > 0) {
         for (uint32_t bgd_index = 0; bgd_index < preferred_bgd; bgd_index++) {
-            if (bgd_table.table[bgd_index].bg_free_blocks_count == 0) {
-                continue;
-            }
-            
+            if (bgd_table.table[bgd_index].bg_free_blocks_count == 0) continue;
+
             read_blocks(local_block_bitmap_buffer.buf, bgd_table.table[bgd_index].bg_block_bitmap, 1);
-            
+
             for (uint32_t i = 0; i < BLOCKS_PER_GROUP; i++) {
-                if (!(local_block_bitmap_buffer.buf[i/8] & (1 << (i%8)))) {
-                    local_block_bitmap_buffer.buf[i/8] |= (1 << (i%8));
+                if (!get_bit(&local_block_bitmap_buffer, i)) {
+                    set_bit_on(&local_block_bitmap_buffer, i);
                     write_blocks(local_block_bitmap_buffer.buf, bgd_table.table[bgd_index].bg_block_bitmap, 1);
-                    
+
                     bgd_table.table[bgd_index].bg_free_blocks_count--;
                     superblock.s_free_blocks_count--;
-                    write_blocks(&bgd_table, 2, 1);
-                    write_blocks(&superblock, 1, 1);
-                    
+                    write_blocks(&bgd_table, BGD_TABLE_SECTOR, 1);
+                    write_blocks(&superblock, SUPERBLOCK_SECTOR, 1);
+
                     return bgd_index * BLOCKS_PER_GROUP + i;
                 }
             }
@@ -81,6 +88,7 @@ static uint32_t allocate_block(uint32_t preferred_bgd) {
     return 0;
 }
 
+// TODO
 int read_inode(struct EXT2Inode *inode, uint32_t inode_num) {
     uint32_t bgd_index = inode_to_bgd(inode_num);
     uint32_t local_index = inode_to_local(inode_num);
@@ -96,17 +104,7 @@ int read_inode(struct EXT2Inode *inode, uint32_t inode_num) {
     return 0;
 }
 
-void set_bit_on(struct BlockBuffer *bitmap, uint32_t index) {
-    bitmap->buf[index / 8] |= (1 << (index % 8));
-}
 
-void set_bit_off(struct BlockBuffer *bitmap, uint32_t index) {
-    bitmap->buf[index / 8] &= ~(1 << (index % 8));
-}
-
-uint8_t get_bit(struct BlockBuffer *bitmap, uint32_t index) {
-    return (bitmap->buf[index / 8] & (1 << (index % 8))) != 0;
-}
 
 
 /**
@@ -167,31 +165,45 @@ void init_directory_table(struct EXT2Inode *node, uint32_t inode_num, uint32_t p
     struct EXT2DirectoryEntry *entry;
     char *name_ptr;
 
-    entry = (struct EXT2DirectoryEntry *)dir_block_buffer.buf;
+    // Entry "." (direktori saat ini)
+    entry = get_directory_entry(dir_block_buffer.buf, 0); // Menggunakan helper
     entry->inode = inode_num;
     entry->name_len = 1;
     entry->file_type = EXT2_FT_DIR;
-    entry->rec_len = get_entry_record_len(entry->name_len);
+    entry->rec_len = get_entry_record_len(entry->name_len); // Hitung rec_len dengan alignment
     name_ptr = get_entry_name(entry);
-    name_ptr[0] = '.';
+    name_ptr[0] = '.'; 
 
-    if (entry->rec_len < BLOCK_SIZE) {
-        struct EXT2DirectoryEntry *next_entry = (struct EXT2DirectoryEntry *)((uint8_t *)entry + entry->rec_len);
-        next_entry->inode = parent_inode_num;
-        next_entry->name_len = 2;
-        next_entry->file_type = EXT2_FT_DIR;
-        next_entry->rec_len = BLOCK_SIZE - entry->rec_len;
-        name_ptr = get_entry_name(next_entry);
-        name_ptr[0] = '.';
-        name_ptr[1] = '.';
+    // Entry ".." (direktori parent)
+    struct EXT2DirectoryEntry *next_entry = get_next_directory_entry(entry); // Menggunakan helper
+    next_entry->inode = parent_inode_num;
+    next_entry->name_len = 2;
+    next_entry->file_type = EXT2_FT_DIR;
+    
+    // Hitung rec_len untuk mengisi sisa blok
+    next_entry->rec_len = BLOCK_SIZE - entry->rec_len;
+    
+    // Validasi ukuran minimal (harus cukup untuk "..")
+    uint16_t required_len = get_entry_record_len(next_entry->name_len);
+    if (next_entry->rec_len < required_len) {
+        // Jika tidak cukup (seharusnya tidak terjadi), perbaiki rec_len
+        next_entry->rec_len = required_len;
     }
 
-    node->i_mode = EXT2_S_IFDIR | 0755;
-    node->i_size = BLOCK_SIZE;
-    node->i_blocks = 1;
-    memset(node->i_block, 0, sizeof(node->i_block));
+    name_ptr = get_entry_name(next_entry);
+    name_ptr[0] = '.';
+    name_ptr[1] = '.';
 
+    // Konfigurasi inode sebagai direktori
+    node->i_mode = EXT2_S_IFDIR; // Mode direktori
+    node->i_size = BLOCK_SIZE; // Ukuran direktori = 1 blok
+    node->i_blocks = 1; // Hanya 1 blok yang digunakan
+    memset(node->i_block, 0, sizeof(node->i_block)); // Reset pointer blok
+
+    // Alokasikan blok untuk direktori dan tulis data
     allocate_node_blocks(dir_block_buffer.buf, node, inode_to_bgd(inode_num));
+    
+    // Perbarui inode di disk
     sync_node(node, inode_num);
 }
 
@@ -258,12 +270,12 @@ void create_ext2(void) {
             bgd_table.table[i].bg_free_inodes_count = INODES_PER_GROUP;
             bgd_table.table[i].bg_used_dirs_count = 0; // No directories created yet
         } else {
-            bgd_table.table[i].bg_block_bitmap = 4;
-            bgd_table.table[i].bg_inode_bitmap = 5;
-            bgd_table.table[i].bg_inode_table = 6;
-            bgd_table.table[i].bg_free_blocks_count = BLOCKS_PER_GROUP - 7; // 7 blocks are used for superblock, bgd table, block bitmap, and inode bitmap
-            bgd_table.table[i].bg_free_inodes_count = INODES_PER_GROUP;
-            bgd_table.table[i].bg_used_dirs_count = 1; // Root directory
+            bgd_table.table[i].bg_block_bitmap = BGD_TABLE_SECTOR + 1;
+            bgd_table.table[i].bg_inode_bitmap = BGD_TABLE_SECTOR + 2;
+            bgd_table.table[i].bg_inode_table = BGD_TABLE_SECTOR + 3;
+            bgd_table.table[i].bg_free_blocks_count = BLOCKS_PER_GROUP - 22; // 22 blocks used in BG 0
+            bgd_table.table[i].bg_free_inodes_count = INODES_PER_GROUP; 
+            bgd_table.table[i].bg_used_dirs_count = 0; // No directories created yet
         }
         bgd_table.table[i].bg_pad = 0; // Padding
         bgd_table.table[i].bg_reserved[0] = 0; // Reserved
@@ -291,22 +303,14 @@ void create_ext2(void) {
     
     
     // Inisialisasi inode bitmap
+    // P.S. sebenarnya tidak perlu diinisialisasi, karena inode bitmap sudah diinisialisasi pada saat
+    // mengalokasikan inode pertama (root inode) wkwkwk
     struct BlockBuffer inode_bitmap_buffer;
     memset(inode_bitmap_buffer.buf, 0, BLOCK_SIZE);
     for (uint32_t i = 0; i < INODES_PER_GROUP; i++) {
-        if (i == 0) {
-            set_bit_on(&inode_bitmap_buffer, i);
-        } else {
-            set_bit_off(&inode_bitmap_buffer, i);
-        }
+        set_bit_off(&inode_bitmap_buffer, i);
     }
-
-    // Inisialisasi inode table dengan inode pertama (root inode)
-    struct EXT2Inode root_inode_struct;
-    memset(&root_inode_struct, 0, sizeof(struct EXT2Inode));
-    uint32_t root_inode_index = allocate_node();
-    init_directory_table(&root_inode_struct, root_inode_index, root_inode_index);
-
+    
     
     // ============================================================================
     // Tulis semua metadata ke disk
@@ -315,31 +319,24 @@ void create_ext2(void) {
     // boot sector (fs_signature) di byte 0 (0x0)
     write_blocks(fs_signature, BOOT_SECTOR, 1);
     // Superblock di byte 1024 (block group 0, block 2) (0x400)
-    write_blocks(&superblock, 2, 1);
+    write_blocks(&superblock, SUPERBLOCK_SECTOR, 1);
     // block group descriptor table di byte 1536 (block group 0, block 3) (0x600)
-    write_blocks(&bgd_table, 3, 1);
+    write_blocks(&bgd_table, BGD_TABLE_SECTOR, 1);
     // block bitmap di byte 2048 (block group 0, block 4) (0x800)
     write_blocks(block_bitmap_buffer.buf, bgd_table.table[0].bg_block_bitmap, 1);
     // inode bitmap di byte 2560 (block group 0, block 5) (0xA00)
     write_blocks(inode_bitmap_buffer.buf, bgd_table.table[0].bg_inode_bitmap, 1);
-
-
     
-
-
-    // struct EXT2Inode root_inode_struct;
-    // memset(&root_inode_struct, 0, sizeof(struct EXT2Inode));
-    // init_directory_table(&root_inode_struct, 1, 1);
-
-    // uint32_t root_bgd_idx = inode_to_bgd(1);
-    // if (root_bgd_idx < GROUPS_COUNT) {
-    //     read_blocks(&bgd_table, 2, 1);
-    //     bgd_table.table[root_bgd_idx].bg_used_dirs_count++;
-    //     write_blocks(&bgd_table, 2, 1);
-        
-    //     read_blocks(&superblock, 1, 1);
-    //     write_blocks(&superblock, 1, 1);
-    // }
+    
+    
+    // Inisialisasi inode table dengan inode pertama (root inode)
+    // seharusnya root inode diinisialisasi sebagai inode 1 di inode table elemen pertama (BG 0 di posisi 0xC00)
+    // data directory diinisialisasi dengan dua entri: '.' dan '..' di dalam block data pertama di 0x2C00
+    struct EXT2Inode root_inode_struct;
+    memset(&root_inode_struct, 0, sizeof(struct EXT2Inode));
+    // TODO: katanya shell di inode 1 dan root di inode 2, nanti harusnya diubah
+    uint32_t root_inode_index = allocate_node(); 
+    init_directory_table(&root_inode_struct, root_inode_index, root_inode_index);
 }
 
 void initialize_filesystem_ext2(void) {
@@ -464,9 +461,9 @@ int8_t write(struct EXT2DriverRequest *request) {
     if (read_inode(&parent_inode_struct, request->parent_inode) != 0) {
         return 2;
     }
-    if (!(parent_inode_struct.i_mode & EXT2_S_IFDIR)) {
-        return 2;
-    }
+    // if (!(parent_inode_struct.i_mode == EXT2_S_IFDIR)) {
+    //     return 2;
+    // }
 
     if (parent_inode_struct.i_blocks > 0 && parent_inode_struct.i_block[0] != 0) {
         read_blocks(dir_buffer, parent_inode_struct.i_block[0], 1);
@@ -747,15 +744,15 @@ void deallocate_node(uint32_t inode) {
     
     deallocate_blocks(node.i_block, node.i_blocks);
     
-    uint8_t inode_bitmap[BLOCK_SIZE];
-    read_blocks(inode_bitmap, bgd_table.table[bgd_index].bg_inode_bitmap, 1);
-    inode_bitmap[local_index/8] &= ~(1 << (local_index%8));
-    write_blocks(inode_bitmap, bgd_table.table[bgd_index].bg_inode_bitmap, 1);
+    struct BlockBuffer inode_bitmap;
+    read_blocks(inode_bitmap.buf, bgd_table.table[bgd_index].bg_inode_bitmap, 1);
+    set_bit_off(&inode_bitmap, local_index);
+    write_blocks(inode_bitmap.buf, bgd_table.table[bgd_index].bg_inode_bitmap, 1);
     
     bgd_table.table[bgd_index].bg_free_inodes_count++;
     superblock.s_free_inodes_count++;
-    write_blocks(&bgd_table, 2, 1);
-    write_blocks(&superblock, 1, 1);
+    write_blocks(&bgd_table, BGD_TABLE_SECTOR, 1);
+    write_blocks(&superblock, SUPERBLOCK_SECTOR, 1);
 }
 
 void deallocate_blocks(void *_locations, uint32_t blocks) {
@@ -788,40 +785,33 @@ void deallocate_blocks(void *_locations, uint32_t blocks) {
 uint32_t deallocate_block(uint32_t *locations, uint32_t blocks, struct BlockBuffer *bitmap, uint32_t depth, uint32_t *last_bgd, bool bgd_loaded) {
     if (blocks == 0) return 0;
     uint32_t bgd = *locations / BLOCKS_PER_GROUP;
-    if (!bgd_loaded || bgd != *last_bgd)
-    {
-        if (bgd_loaded)
-        {
-        // update previous bgd_bitmap
-        write_blocks(bitmap, bgd_table.table[*last_bgd].bg_block_bitmap, 1);
+    if (!bgd_loaded || bgd != *last_bgd) {
+        if (bgd_loaded) {
+            // update previous bgd_bitmap
+            write_blocks(bitmap, bgd_table.table[*last_bgd].bg_block_bitmap, 1);
         }
         // load a new one
         read_blocks(bitmap, bgd_table.table[bgd].bg_block_bitmap, 1);
         *last_bgd = bgd;
     }
     uint32_t local_idx = *locations % BLOCKS_PER_GROUP;
-    uint8_t offset = 7 - local_idx % 8;
-    // set flag of the block bitmap
-    bitmap->buf[local_idx / 8] &= 0xFFu ^ (1u << offset);
+    set_bit_off(bitmap, local_idx);
     bgd_table.table[*last_bgd].bg_free_blocks_count++;
-    if (depth == 0)
-    {
+
+    if (depth == 0) {
         return 1;
     }
-    struct BlockBuffer child_buf;
 
-    // load the direct block
+    struct BlockBuffer child_buf;
     read_blocks(child_buf.buf, *locations, 1);
     uint32_t *child_loc = (uint32_t *)child_buf.buf;
     uint32_t deallocated = 0;
-    for (uint32_t i = 0; i < BLOCK_SIZE / 4u; i++)
-    {
-        uint32_t new_deallocated = deallocate_block(child_loc, blocks, bitmap, depth - 1, last_bgd, TRUE);
+    for (uint32_t i = 0; i < BLOCK_SIZE / sizeof(uint32_t); i++) {
+        uint32_t new_deallocated = deallocate_block(child_loc + i, blocks, bitmap, depth - 1, last_bgd, true);
         deallocated += new_deallocated;
         blocks -= new_deallocated;
-        if (blocks == 0)
-        {
-        return deallocated;
+        if (blocks == 0) {
+            return deallocated;
         }
     }
     return deallocated;

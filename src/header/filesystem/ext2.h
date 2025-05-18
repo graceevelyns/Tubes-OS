@@ -19,7 +19,8 @@
 #define INODES_TABLE_BLOCK_COUNT 16u 
 #define INODES_PER_GROUP (INODES_PER_TABLE * INODES_TABLE_BLOCK_COUNT) // number of inodes per group
 
-
+#define SUPERBLOCK_SECTOR 2
+#define BGD_TABLE_SECTOR 3
 
 /**
  * inodes constant 
@@ -394,6 +395,6 @@ void allocate_node_blocks(void *ptr, struct EXT2Inode *node, uint32_t prefered_b
  */
 void sync_node(struct EXT2Inode *node, uint32_t inode);
 
-int read_inode(struct EXT2Inode *node, uint32_t inode);
+int read_inode(struct EXT2Inode *node, uint32_t inode); // TODO
 
 #endif
