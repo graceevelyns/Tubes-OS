@@ -26,7 +26,7 @@ void init_cwd(uint32_t root_inode) {
 // Ini harus bisa menangani '.', '..', path absolut, dan path relatif.
 // Ini juga harus berinteraksi dengan fungsi read_inode dan read_directory dari ext2.c.
 bool get_inode_from_path(const char *path, uint32_t base_inode, uint32_t *result_inode, bool *is_dir, char *filename_component) {
-    console_putstring("DEBUG: get_inode_from_path for '");
+    // console_putstring("DEBUG: get_inode_from_path for '");
     console_putstring(path);
     console_putstring("'\n");
 
@@ -215,18 +215,18 @@ void cmd_cd(const char *path) {
             }
 
 
-            console_putstring("Direktori diubah ke: ");
+            // console_putstring("Direktori diubah ke: ");
             console_putstring(cwd_state.current_path);
             console_putchar('\n');
         } else {
             console_putstring("Error: '");
             console_putstring(path);
-            console_putstring("' bukan direktori.\n");
+            console_putstring("' not a directory.\n");
         }
     } else {
         console_putstring("Error: Path '");
         console_putstring(path);
-        console_putstring("' tidak ditemukan.\n");
+        console_putstring("' not found.\n");
     }
 }
 

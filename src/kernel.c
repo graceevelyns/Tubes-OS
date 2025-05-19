@@ -12,6 +12,8 @@
 #include "header/command/command.h"
 
 struct BlockBuffer block_buffer;
+#define MAX_INPUT_TOKENS 10
+#define MAX_TOKEN_LENGTH 128
 
 static void print_status_helper(const char* operation, int8_t status_code) {
     char status_str[20];
@@ -89,6 +91,44 @@ static uint32_t find_inode_by_name(uint32_t parent_inode_num, const char* name, 
     return 0; // Tidak ditemukan
 }
 
+int parse_input(char *input, char *tokens[], int max_tokens) {
+    int count = 0;
+    // char *current_token = input;
+    bool in_token = false;
+
+    while (*input != '\0' && count < max_tokens) {
+        if (*input == ' ' || *input == '\t' || *input == '\n' || *input == '\r') {
+            if (in_token) {
+                *input = '\0'; // Akhiri token saat ini
+                in_token = false;
+            }
+        } else {
+            if (!in_token) {
+                tokens[count++] = input;
+                in_token = true;
+            }
+        }
+        input++;
+    }
+    if (in_token && count < max_tokens) { // Untuk token terakhir jika tidak diakhiri spasi
+         // tokens[count++] sudah diisi saat in_token jadi true
+    }
+    
+    // Jika token terakhir tidak diakhiri oleh null karena akhir string
+    // dan tidak ada spasi setelahnya, tokens[count-1] sudah menunjuk ke awal token terakhir.
+    // pastikan loop di atas mengakhiri token terakhir dengan benar
+    // atau string input sudah null-terminated.
+
+    if (count > 0 && in_token && *(input-1) != '\0' && *(input-1) != ' ' && *(input-1) != '\t') {
+        // Ini berarti token terakhir tidak diakhiri oleh spasi, dan loop berhenti karena *input == '\0'
+        // Tidak perlu *input = '\0' karena sudah di akhir string.
+    }
+
+
+    return count;
+}
+
+
 
 void kernel_setup(void) {
     load_gdt(&_gdt_gdtr);
@@ -101,6 +141,7 @@ void kernel_setup(void) {
     console_init();
     
     initialize_filesystem_ext2();
+    init_cwd(1);
 
     console_putstring("Welcome to the keOShanyalahmitOS\n");
 
@@ -125,7 +166,7 @@ void kernel_setup(void) {
     struct EXT2DriverRequest req_mkdir_folderA;
     req_mkdir_folderA.parent_inode = 1; 
     req_mkdir_folderA.is_directory = true;
-    req_mkdir_folderA.name = "folderA";
+    req_mkdir_folderA.name = "foldera";
     req_mkdir_folderA.name_len = strlen(req_mkdir_folderA.name); 
     req_mkdir_folderA.buffer_size = 0; // Untuk direktori, buffer_size = 0
     req_mkdir_folderA.buf = NULL;
@@ -134,7 +175,7 @@ void kernel_setup(void) {
     
     uint32_t inode_folderA = 0;
     if (status_mkdir_folderA == 0) {
-        inode_folderA = find_inode_by_name(1, "folderA", strlen("folderA"));
+        inode_folderA = find_inode_by_name(1, "foldera", strlen("foldera"));
     }
     // print_status_helper("   Find inode for '/folderA': ", inode_folderA != 0 ? 0 : -1);
 
@@ -166,14 +207,14 @@ void kernel_setup(void) {
         struct EXT2DriverRequest req_mkdir_folderB;
         req_mkdir_folderB.parent_inode = inode_folderA; 
         req_mkdir_folderB.is_directory = true;
-        req_mkdir_folderB.name = "folderB";
+        req_mkdir_folderB.name = "folderb";
         req_mkdir_folderB.name_len = strlen(req_mkdir_folderB.name); 
         req_mkdir_folderB.buffer_size = 0;
         req_mkdir_folderB.buf = NULL;
         int8_t status_mkdir_folderB = write(&req_mkdir_folderB);
         // print_status_helper("4. Create directory '/folderA/folderB': ", status_mkdir_folderB);
         if (status_mkdir_folderB == 0) {
-            inode_folderB = find_inode_by_name(inode_folderA, "folderB", strlen("folderB"));
+            inode_folderB = find_inode_by_name(inode_folderA, "folderb", strlen("folderb"));
         }
     } else {
         console_putstring("4. Skip create '/folderA/folderB' (folderA not found/created)\n");
@@ -376,7 +417,7 @@ void kernel_setup(void) {
     if (inode_folderB != 0 && inode_folderA !=0) { // Pastikan folderB memang ada
         struct EXT2DriverRequest req_delete_folderB;
         req_delete_folderB.parent_inode = inode_folderA;
-        req_delete_folderB.name = "folderB";
+        req_delete_folderB.name = "folderb";
         req_delete_folderB.name_len = strlen(req_delete_folderB.name);
         req_delete_folderB.is_directory = true; // Menghapus direktori
 
@@ -386,7 +427,7 @@ void kernel_setup(void) {
         
         // Verifikasi: coba cari inode folderB lagi, seharusnya tidak ada
         if (status_delete_folderB == 0) {
-            uint32_t verify_inode_folderB = find_inode_by_name(inode_folderA, "folderB", strlen("folderB"));
+            uint32_t verify_inode_folderB = find_inode_by_name(inode_folderA, "folderb", strlen("folderb"));
             if (verify_inode_folderB == 0) {
             console_putstring("   Delete VERIFIED (directory not found after delete)\n");
             } else {
@@ -400,14 +441,14 @@ void kernel_setup(void) {
             console_putstring("   Delete FAILED: other error\n");
         }
     } else {
-         console_putstring("10. Skip delete '/folderA/folderB' (not found or parent not found)\n");
+         console_putstring("10. Skip delete '/foldera/folderb' (not found or parent not found)\n");
     }
     
     // 11. Coba Hapus direktori tidak kosong /folderA (seharusnya gagal karena masih ada file1.txt)
     if (inode_folderA != 0) {
         struct EXT2DriverRequest req_delete_folderA_nonempty;
         req_delete_folderA_nonempty.parent_inode = 1; // Parent adalah root
-        req_delete_folderA_nonempty.name = "folderA";
+        req_delete_folderA_nonempty.name = "foldera";
         req_delete_folderA_nonempty.name_len = strlen(req_delete_folderA_nonempty.name);
         req_delete_folderA_nonempty.is_directory = true;
 
@@ -440,7 +481,7 @@ void kernel_setup(void) {
     struct EXT2DriverRequest req_mkdir_folderA_dup;
     req_mkdir_folderA_dup.parent_inode = 1; 
     req_mkdir_folderA_dup.is_directory = true;
-    req_mkdir_folderA_dup.name = "folderA"; 
+    req_mkdir_folderA_dup.name = "foldera"; 
     req_mkdir_folderA_dup.name_len = strlen(req_mkdir_folderA_dup.name);
     req_mkdir_folderA_dup.buffer_size = 0;
     req_mkdir_folderA_dup.buf = NULL;
@@ -482,24 +523,110 @@ void kernel_setup(void) {
     
     keyboard_state_activate();
     char input_buffer[KEYBOARD_BUFFER_SIZE];
+    char *tokens[MAX_INPUT_TOKENS];
+    int token_count;
     
-    console_putstring("\n>");
+    console_putstring("\n/>");
     
     while (true) {
         if (get_keyboard_buffer(input_buffer, KEYBOARD_BUFFER_SIZE)) {
-            // console_putstring(input_buffer);
-
-            if (strcmp(input_buffer, "HELLO", 5) == 0) {
-                hello_world();
-            } else if (strcmp(input_buffer, "LS", 5) == 0) {
-                cmd_ls();
-            } else if (strcmp(input_buffer, "CLEAR", 5) == 0 || strcmp(input_buffer, "CLS", 3) == 0) {
-                console_clear();
-            } else {
-                console_putstring("NULIS YG BENER AJG!!!");
+            // Hapus newline di akhir input_buffer jika ada (dari Enter)
+            int len = strlen(input_buffer);
+            if (len > 0 && (input_buffer[len-1] == '\n' || input_buffer[len-1] == '\r')) {
+                input_buffer[len-1] = '\0';
+                 if (len > 1 && (input_buffer[len-2] == '\r' || input_buffer[len-2] == '\n')) { // Handle CRLF
+                    input_buffer[len-2] = '\0';
+                }
             }
-            console_putchar('\n');
-            console_putstring(">");
+            
+            if (strlen(input_buffer) == 0) { // Input kosong, tampilkan prompt lagi
+                console_putstring(cwd_state.current_path);
+                console_putstring("> ");
+                continue;
+            }
+
+            token_count = parse_input(input_buffer, tokens, MAX_INPUT_TOKENS);
+
+            if (token_count > 0) {
+                const char *command = tokens[0];
+                // console_putstring("Command: ["); console_putstring(command); console_putstring("]\n");
+                // for(int i=1; i < token_count; i++) {
+                //    console_putstring("Arg"); console_putchar(i+'0'); console_putstring(": ["); console_putstring(tokens[i]); console_putstring("]\n");
+                // }
+
+
+                if (strcmp(command, "cd", strlen("cd")) == 0 && strlen(command) == strlen("cd")) {
+                    if (token_count > 1) {
+                        cmd_cd(tokens[1]);
+                    } else {
+                        console_putstring("cd: missing operand\n");
+                        // Atau implementasikan `cd` tanpa argumen ke home (jika ada konsep home)
+                        // Untuk sekarang, anggap butuh argumen.
+                    }
+                } else if (strcmp(command, "ls", strlen("ls")) == 0 && strlen(command) == strlen("ls")) {
+                    // `ls` bisa menerima path sebagai argumen, tapi implementasi `cmd_ls` saat ini
+                    // hanya menampilkan isi CWD. Perlu modifikasi `cmd_ls` jika ingin `ls <path>`.
+                    cmd_ls();
+                } else if (strcmp(command, "mkdir", strlen("mkdir")) == 0 && strlen(command) == strlen("mkdir")) {
+                    if (token_count > 1) {
+                        cmd_mkdir(tokens[1]);
+                    } else {
+                        console_putstring("mkdir: missing operand\n");
+                    }
+                } else if (strcmp(command, "cat", strlen("cat")) == 0 && strlen(command) == strlen("cat")) {
+                    if (token_count > 1) {
+                        cmd_cat(tokens[1]);
+                    } else {
+                        console_putstring("cat: missing operand\n");
+                    }
+                } else if (strcmp(command, "cp", strlen("cp")) == 0 && strlen(command) == strlen("cp")) {
+                    if (token_count > 2) {
+                        cmd_cp(tokens[1], tokens[2]);
+                    } else {
+                        console_putstring("cp: missing file operand\n");
+                    }
+                } else if (strcmp(command, "rm", strlen("rm")) == 0 && strlen(command) == strlen("rm")) {
+                    if (token_count > 1) {
+                        cmd_rm(tokens[1]);
+                    } else {
+                        console_putstring("rm: missing operand\n");
+                    }
+                } else if (strcmp(command, "mv", strlen("mv")) == 0 && strlen(command) == strlen("mv")) {
+                    if (token_count > 2) {
+                        cmd_mv(tokens[1], tokens[2]);
+                    } else {
+                        console_putstring("mv: missing file operand\n");
+                    }
+                // } else if (strcmp(command, "find", strlen("find")) == 0 && strlen(command) == strlen("find")) {
+                //     if (token_count > 1) {
+                //         cmd_find(tokens[1]);
+                //     } else {
+                //         console_putstring("find: missing operand (filename)\n");
+                //     }
+                } else if (strcmp(command, "clear", strlen("clear")) == 0 || strcmp(command, "cls", strlen("cls")) == 0 ) {
+                     if (strlen(command) == strlen("clear") || strlen(command) == strlen("cls")) {
+                        console_clear();
+                     } else {
+                        console_putstring("Perintah tidak dikenal: ");
+                        console_putstring(command);
+                        console_putchar('\n');
+                     }
+                }
+                // Tambahkan perintah lain di sini (misalnya, `hello` jika masih mau)
+                // else if (strcmp(command, "hello", 5) == 0) {
+                //    hello_world();
+                // }
+                else {
+                    console_putstring("Perintah tidak dikenal: ");
+                    console_putstring(command);
+                    console_putchar('\n');
+                }
+            }
+            
+            console_putstring(cwd_state.current_path); // Tampilkan CWD di prompt
+            console_putstring("> ");
         }
+        // Tambahkan yield atau HLT di sini jika OS Anda mendukung multitasking/idle
+        // __asm__("hlt"); 
     }
 }
