@@ -39,6 +39,7 @@ kernel:
 	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/portio.c -o $(OUTPUT_FOLDER)/portio.o
 	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/framebuffer.c -o $(OUTPUT_FOLDER)/framebuffer.o
 	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/vga.c -o $(OUTPUT_FOLDER)/vga.o
+	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/command.c -o $(OUTPUT_FOLDER)/command.o
 	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/console.c -o $(OUTPUT_FOLDER)/console.o
 	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/font.c -o $(OUTPUT_FOLDER)/font.o
 	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/food.c -o $(OUTPUT_FOLDER)/food.o
