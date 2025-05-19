@@ -2,7 +2,7 @@
 #include "header/interrupt/idt.h"
 #include "header/cpu/portio.h"
 #include "header/driver/keyboard.h"
-#include "filesystem/ext2.h"
+#include "header/filesystem/ext2.h"
 
 void io_wait(void) {
     out(0x80, 0);
