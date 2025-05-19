@@ -15,6 +15,9 @@ struct BlockBuffer block_buffer;
 #define MAX_INPUT_TOKENS 10
 #define MAX_TOKEN_LENGTH 128
 
+static char kernel_main_input_buffer[KEYBOARD_BUFFER_SIZE];
+static char *kernel_main_tokens[MAX_INPUT_TOKENS];
+
 static void print_status_helper(const char* operation, int8_t status_code) {
     char status_str[20];
     console_putstring(operation);
@@ -32,13 +35,12 @@ static void print_status_helper(const char* operation, int8_t status_code) {
         if (temp_status_code == 0) {
             status_str[i++] = '0';
         } else {
-            char temp_num_str[11]; // Buffer untuk angka sementara
+            char temp_num_str[11];
             int j = 0;
             while (temp_status_code > 0) {
                 temp_num_str[j++] = (temp_status_code % 10) + '0';
                 temp_status_code /= 10;
             }
-            // Salin terbalik ke status_str
             while (j > 0) {
                 status_str[i++] = temp_num_str[--j];
             }
@@ -49,57 +51,53 @@ static void print_status_helper(const char* operation, int8_t status_code) {
     }
 }
 
-// Helper untuk mencari inode berdasarkan nama dalam sebuah direktori
-// Mengembalikan nomor inode jika ditemukan, atau 0 jika tidak ditemukan
 static uint32_t find_inode_by_name(uint32_t parent_inode_num, const char* name, uint8_t name_len) {
     struct EXT2Inode parent_inode_info;
     if (read_inode(&parent_inode_info, parent_inode_num) != 0) {
         console_putstring("Error reading parent inode in find_inode_by_name\n");
-        return 0; // Gagal membaca inode parent
+        return 0;
     }
 
     if (!(parent_inode_info.i_mode & EXT2_S_IFDIR)) {
         console_putstring("Parent is not a directory in find_inode_by_name\n");
-        return 0; // Parent bukan direktori
+        return 0;
     }
 
     if (parent_inode_info.i_blocks == 0 || parent_inode_info.i_block[0] == 0) {
         console_putstring("Parent directory has no data blocks\n");
-        return 0; // Direktori parent tidak punya blok data
+        return 0;
     }
 
     uint8_t dir_buffer[BLOCK_SIZE];
-    // Asumsi direktori kecil, hanya menggunakan blok pertama
     read_blocks(dir_buffer, parent_inode_info.i_block[0], 1);
 
     struct EXT2DirectoryEntry *entry = (struct EXT2DirectoryEntry *)dir_buffer;
     uint16_t offset = 0;
 
     while (offset < parent_inode_info.i_size && entry->inode != 0) {
-        if (entry->rec_len == 0) { // Entri tidak valid / akhir dari entri yang padat
+        if (entry->rec_len == 0) {
             console_putstring("Warning: zero rec_len encountered in directory\n");
             break;
         }
-        char *entry_name_ptr = get_entry_name(entry); // Fungsi ini dari ext2.c
+        char *entry_name_ptr = get_entry_name(entry);
         if (entry->name_len == name_len && memcmp(entry_name_ptr, name, name_len) == 0) {
-            return entry->inode; // Ditemukan
+            return entry->inode;
         }
         offset += entry->rec_len;
-        if (offset >= parent_inode_info.i_size || offset >= BLOCK_SIZE) break; // Batas buffer atau ukuran direktori
+        if (offset >= parent_inode_info.i_size || offset >= BLOCK_SIZE) break;
         entry = (struct EXT2DirectoryEntry *) (dir_buffer + offset);
     }
-    return 0; // Tidak ditemukan
+    return 0;
 }
 
 int parse_input(char *input, char *tokens[], int max_tokens) {
     int count = 0;
-    // char *current_token = input;
     bool in_token = false;
 
     while (*input != '\0' && count < max_tokens) {
         if (*input == ' ' || *input == '\t' || *input == '\n' || *input == '\r') {
             if (in_token) {
-                *input = '\0'; // Akhiri token saat ini
+                *input = '\0';
                 in_token = false;
             }
         } else {
@@ -110,20 +108,6 @@ int parse_input(char *input, char *tokens[], int max_tokens) {
         }
         input++;
     }
-    if (in_token && count < max_tokens) { // Untuk token terakhir jika tidak diakhiri spasi
-         // tokens[count++] sudah diisi saat in_token jadi true
-    }
-    
-    // Jika token terakhir tidak diakhiri oleh null karena akhir string
-    // dan tidak ada spasi setelahnya, tokens[count-1] sudah menunjuk ke awal token terakhir.
-    // pastikan loop di atas mengakhiri token terakhir dengan benar
-    // atau string input sudah null-terminated.
-
-    if (count > 0 && in_token && *(input-1) != '\0' && *(input-1) != ' ' && *(input-1) != '\t') {
-        // Ini berarti token terakhir tidak diakhiri oleh spasi, dan loop berhenti karena *input == '\0'
-        // Tidak perlu *input = '\0' karena sudah di akhir string.
-    }
-
 
     return count;
 }
@@ -188,7 +172,7 @@ void kernel_setup(void) {
         req_file_in_folderA.is_directory = false;
         req_file_in_folderA.name = "file1.txt";
         req_file_in_folderA.name_len = strlen(req_file_in_folderA.name); 
-        char file_content_file1[] = "Isi dari file1 di dalam folderA.";
+        char file_content_file1[] = "Isi dari file1 di dalam folderA.\n";
         req_file_in_folderA.buffer_size = strlen(file_content_file1);
         req_file_in_folderA.buf = file_content_file1;
         int8_t status_file_in_folderA = write(&req_file_in_folderA);
@@ -315,41 +299,6 @@ void kernel_setup(void) {
         // kurang lebih batas maksimum buffer di sini untuk compile, tapi udah bisa write file sebesar ini untuk alokasi beberapa block
         char new_readme_content[] = 
             "Konten readme.txt telah diubah. "
-            // "Lorem ipsum dolor sit amet, consectetur adipiscing elit. "
-            // "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. "
-            // "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. "
-            // "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. "
-            // "Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. "
-            // "Vivamus sagittis lacus vel augue laoreet rutrum faucibus dolor auctor. "
-            // "Integer posuere erat a ante venenatis dapibus posuere velit aliquet. "
-            // "Morbi leo risus, porta ac consectetur ac, vestibulum at eros. "
-            // "Maecenas sed diam eget risus varius blandit sit amet non magna. "
-            // "Nullam quis risus eget urna mollis ornare vel eu leo. "
-            // "Donec ullamcorper nulla non metus auctor fringilla. "
-            // "Cras justo odio, dapibus ac facilisis in, egestas eget quam. "
-            // "Curabitur blandit tempus porttitor. "
-            // "Etiam porta sem malesuada magna mollis euismod. "
-            // "Aenean lacinia bibendum nulla sed consectetur. "
-            // "Praesent commodo cursus magna, vel scelerisque nisl consectetur et. "
-            // "Sed posuere consectetur est at lobortis. "
-            // "Morbi leo risus, porta ac consectetur ac, vestibulum at eros. "
-            // "Vestibulum id ligula porta felis euismod semper. "
-            // "Fusce dapibus, tellus ac cursus commodo, tortor mauris condimentum nibh, ut fermentum massa justo sit amet risus. "
-            // "Aenean eu leo quam. m venenatis vestibulum. "
-            // "Nulla vitae elit libero, a pharetra augue. "
-            // "Integer posuere erat a ante venenatis dapibus posuere velit aliquet. "
-            // "Maecenas faucibus mollis interdum. "
-            // "Donec sed odio dui. "
-            // "Morbi leo risus, porta ac consectetur ac, vestibulum at eros. "
-            // "Vestibulum id ligula porta felis euismod semper. "
-            // "Fusce dapibus, tellus ac cursus commodo, tortor mauris condimentum nibh, ut fermentum massa justo sit amet risus. "
-            // "Aenean eu leo quam. Pellentesque ornare sem lacinia quam venenatis vestibulum. "
-            // "Nulla vitae elit libero, a pharetra augue. "
-            // "Integer posuere erat a ante venenatis dapibus posuere velit aliquet. "
-            // "Maecenas faucibus mollis interdum. "
-            // "Donec sed odio dui. "
-            // "Morbi leo risus, porta ac consectetur ac, vestibulum at eros. "
-            // "Vestibulum id ligula porta felis euismod semper. "
             "Fusce dapibus, tellus ac cursus commodo, tortor mauris condimentum nibh, ut fermentum massa justo sit amet risus. ";
         req_edit_readme.buffer_size = strlen(new_readme_content);
         req_edit_readme.buf = new_readme_content;
@@ -522,87 +471,89 @@ void kernel_setup(void) {
     hello_world();
     
     keyboard_state_activate();
-    char input_buffer[KEYBOARD_BUFFER_SIZE];
-    char *tokens[MAX_INPUT_TOKENS];
+    // char input_buffer[KEYBOARD_BUFFER_SIZE];
+    // char *tokens[MAX_INPUT_TOKENS];
     int token_count;
     
     console_putstring("\n/>");
     
     while (true) {
-        if (get_keyboard_buffer(input_buffer, KEYBOARD_BUFFER_SIZE)) {
+        if (get_keyboard_buffer(kernel_main_input_buffer, KEYBOARD_BUFFER_SIZE)) {
             // Hapus newline di akhir input_buffer jika ada (dari Enter)
-            int len = strlen(input_buffer);
-            if (len > 0 && (input_buffer[len-1] == '\n' || input_buffer[len-1] == '\r')) {
-                input_buffer[len-1] = '\0';
-                 if (len > 1 && (input_buffer[len-2] == '\r' || input_buffer[len-2] == '\n')) { // Handle CRLF
-                    input_buffer[len-2] = '\0';
+            int len = strlen(kernel_main_input_buffer);
+            if (len > 0 && (kernel_main_input_buffer[len-1] == '\n' || kernel_main_input_buffer[len-1] == '\r')) {
+                kernel_main_input_buffer[len-1] = '\0';
+                 if (len > 1 && (kernel_main_input_buffer[len-2] == '\r' || kernel_main_input_buffer[len-2] == '\n')) { // Handle CRLF
+                    kernel_main_input_buffer[len-2] = '\0';
                 }
             }
             
-            if (strlen(input_buffer) == 0) { // Input kosong, tampilkan prompt lagi
+            if (strlen(kernel_main_input_buffer) == 0) { // Input kosong, tampilkan prompt lagi
                 console_putstring(cwd_state.current_path);
-                console_putstring("> ");
+                console_putstring(">");
                 continue;
             }
 
-            token_count = parse_input(input_buffer, tokens, MAX_INPUT_TOKENS);
+            token_count = parse_input(kernel_main_input_buffer, kernel_main_tokens, MAX_INPUT_TOKENS);
 
             if (token_count > 0) {
-                const char *command = tokens[0];
+                const char *command = kernel_main_tokens[0];
                 // console_putstring("Command: ["); console_putstring(command); console_putstring("]\n");
                 // for(int i=1; i < token_count; i++) {
-                //    console_putstring("Arg"); console_putchar(i+'0'); console_putstring(": ["); console_putstring(tokens[i]); console_putstring("]\n");
+                //    console_putstring("Arg"); console_putchar(i+'0'); console_putstring(": ["); console_putstring(kernel_main_tokens[i]); console_putstring("]\n");
                 // }
 
 
                 if (strcmp(command, "cd", strlen("cd")) == 0 && strlen(command) == strlen("cd")) {
                     if (token_count > 1) {
-                        cmd_cd(tokens[1]);
+                        cmd_cd(kernel_main_tokens[1]);
                     } else {
                         console_putstring("cd: missing operand\n");
                         // Atau implementasikan `cd` tanpa argumen ke home (jika ada konsep home)
                         // Untuk sekarang, anggap butuh argumen.
                     }
+                } else if (strcmp(command, "hello", strlen("hello")) == 0 && strlen(command) == strlen("hello")) {
+                    hello_world();
                 } else if (strcmp(command, "ls", strlen("ls")) == 0 && strlen(command) == strlen("ls")) {
                     // `ls` bisa menerima path sebagai argumen, tapi implementasi `cmd_ls` saat ini
                     // hanya menampilkan isi CWD. Perlu modifikasi `cmd_ls` jika ingin `ls <path>`.
                     cmd_ls();
                 } else if (strcmp(command, "mkdir", strlen("mkdir")) == 0 && strlen(command) == strlen("mkdir")) {
                     if (token_count > 1) {
-                        cmd_mkdir(tokens[1]);
+                        cmd_mkdir(kernel_main_tokens[1]);
                     } else {
                         console_putstring("mkdir: missing operand\n");
                     }
                 } else if (strcmp(command, "cat", strlen("cat")) == 0 && strlen(command) == strlen("cat")) {
                     if (token_count > 1) {
-                        cmd_cat(tokens[1]);
+                        cmd_cat(kernel_main_tokens[1]);
                     } else {
                         console_putstring("cat: missing operand\n");
                     }
                 } else if (strcmp(command, "cp", strlen("cp")) == 0 && strlen(command) == strlen("cp")) {
                     if (token_count > 2) {
-                        cmd_cp(tokens[1], tokens[2]);
+                        cmd_cp(kernel_main_tokens[1], kernel_main_tokens[2]);
                     } else {
                         console_putstring("cp: missing file operand\n");
                     }
                 } else if (strcmp(command, "rm", strlen("rm")) == 0 && strlen(command) == strlen("rm")) {
                     if (token_count > 1) {
-                        cmd_rm(tokens[1]);
+                        cmd_rm(kernel_main_tokens[1]);
                     } else {
                         console_putstring("rm: missing operand\n");
                     }
                 } else if (strcmp(command, "mv", strlen("mv")) == 0 && strlen(command) == strlen("mv")) {
                     if (token_count > 2) {
-                        cmd_mv(tokens[1], tokens[2]);
+                        cmd_mv(kernel_main_tokens[1], kernel_main_tokens[2]);
                     } else {
                         console_putstring("mv: missing file operand\n");
                     }
-                // } else if (strcmp(command, "find", strlen("find")) == 0 && strlen(command) == strlen("find")) {
-                //     if (token_count > 1) {
-                //         cmd_find(tokens[1]);
-                //     } else {
-                //         console_putstring("find: missing operand (filename)\n");
-                //     }
+                } else if (strcmp(command, "find", strlen("find")) == 0 && strlen(command) == strlen("find")) {
+                    if (token_count > 1) {
+                        cmd_find(kernel_main_tokens[1]);
+                    } else {
+                        console_putstring("find: missing operand (filename)\n");
+                    }
                 } else if (strcmp(command, "clear", strlen("clear")) == 0 || strcmp(command, "cls", strlen("cls")) == 0 ) {
                      if (strlen(command) == strlen("clear") || strlen(command) == strlen("cls")) {
                         console_clear();
@@ -624,7 +575,7 @@ void kernel_setup(void) {
             }
             
             console_putstring(cwd_state.current_path); // Tampilkan CWD di prompt
-            console_putstring("> ");
+            console_putstring(">");
         }
         // Tambahkan yield atau HLT di sini jika OS Anda mendukung multitasking/idle
         // __asm__("hlt"); 

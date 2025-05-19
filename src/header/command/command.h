@@ -15,6 +15,10 @@
 #define FILENAME_MAX 255 // Batas umum untuk ext2
 #endif
 
+#ifndef EXT2_ROOT_INO
+#define EXT2_ROOT_INO 1 // Asumsi inode 1 adalah root, sesuaikan jika perlu
+#endif
+
 // Struktur untuk menyimpan informasi direktori kerja saat ini
 // Anda mungkin perlu menyesuaikan ini berdasarkan bagaimana OS Anda melacak CWD
 typedef struct {
@@ -78,6 +82,12 @@ void cmd_mv(const char *source_path, const char *dest_path);
  * @param current_search_path Path saat ini dalam rekursi pencarian.
  */
 void cmd_find_recursive(const char *name, uint32_t start_inode, const char *current_search_path);
+
+/**
+ * @brief Mencari file/folder dengan nama yang sama di seluruh file system.
+ * @param name Nama file/folder yang dicari.
+ */
+void cmd_find(const char *name);
 
 // Fungsi helper yang mungkin dibutuhkan
 /**
