@@ -9,6 +9,7 @@
 #include "header/driver/disk.h"
 #include "header/filesystem/ext2.h"
 #include "header/stdlib/string.h"
+#include "header/command/command.h"
 
 struct BlockBuffer block_buffer;
 
@@ -477,6 +478,8 @@ void kernel_setup(void) {
 
     console_putstring("\n== Test Suite Finished ==\n");
    
+    hello_world();
+    
     keyboard_state_activate();
     char input_buffer[KEYBOARD_BUFFER_SIZE];
     
@@ -484,7 +487,15 @@ void kernel_setup(void) {
     
     while (true) {
         if (get_keyboard_buffer(input_buffer, KEYBOARD_BUFFER_SIZE)) {
-            console_putstring(input_buffer);
+            // console_putstring(input_buffer);
+
+            if (strcmp(input_buffer, "HELLO", 5) == 0) {
+                hello_world();
+            } else if (strcmp(input_buffer, "CLEAR", 5) == 0 || strcmp(input_buffer, "CLS", 3) == 0) {
+                console_clear();
+            } else {
+                console_putstring("NULIS YG BENER AJG!!!");
+            }
             console_putchar('\n');
             console_putstring(">");
         }
