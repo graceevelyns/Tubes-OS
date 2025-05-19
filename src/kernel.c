@@ -491,6 +491,8 @@ void kernel_setup(void) {
 
             if (strcmp(input_buffer, "HELLO", 5) == 0) {
                 hello_world();
+            } else if (strcmp(input_buffer, "LS", 5) == 0) {
+                cmd_ls();
             } else if (strcmp(input_buffer, "CLEAR", 5) == 0 || strcmp(input_buffer, "CLS", 3) == 0) {
                 console_clear();
             } else {
