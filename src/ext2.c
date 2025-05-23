@@ -357,8 +357,8 @@ void initialize_filesystem_ext2(void) {
         create_ext2();
     }
     else {
-        read_blocks(&superblock, 1, 1);
-        read_blocks(&bgd_table, 2, 1);
+        read_blocks(&superblock, SUPERBLOCK_SECTOR, 1);
+        read_blocks(&bgd_table, BGD_TABLE_SECTOR, 1);
     }
 }
 
