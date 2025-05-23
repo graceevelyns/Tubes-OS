@@ -5,7 +5,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#ifndef KERNEL_VIRTUAL_ADDRESS_BASE // Definisi ada di sini
+// buat testing
+#ifndef KERNEL_VIRTUAL_ADDRESS_BASE
 #define KERNEL_VIRTUAL_ADDRESS_BASE 0xC0000000
 #endif
 
@@ -85,8 +86,8 @@ struct PageDirectoryEntry {
  * @param table Fixed-width array of PageDirectoryEntry with size PAGE_ENTRY_COUNT
  */
 struct PageDirectory {
-    struct PageDirectoryEntry table[PAGE_ENTRY_COUNT];
-} __attribute__((packed)) __attribute__((aligned(0x1000)));
+    struct PageDirectoryEntry table[PAGE_ENTRY_COUNT] __attribute__((aligned(0x1000)));
+} __attribute__((packed));
 
 /**
  * Containing page manager states.
@@ -98,12 +99,6 @@ struct PageManagerState {
     bool     page_frame_map[PAGE_FRAME_MAX_COUNT];
     uint32_t free_page_frame_count;
 } __attribute__((packed));
-
-/**
- * Initialize paging system.
- * This function should set up the kernel's page directory and enable paging.
- */
-void initialize_paging(void);
 
 /**
  * Edit page directory with respective parameter
@@ -126,6 +121,10 @@ void update_page_directory_entry(
  * @param virtual_addr Virtual address to flush
  */
 void flush_single_tlb(void *virtual_addr);
+
+
+
+
 
 /* --- Memory Management --- */
 /**
@@ -154,6 +153,18 @@ bool paging_allocate_user_page_frame(struct PageDirectory *page_dir, void *virtu
  */
 bool paging_free_user_page_frame(struct PageDirectory *page_dir, void *virtual_addr);
 
+
+
+
+
+// helper function
+
+/**
+ * Initialize paging system.
+ * This function should set up the kernel's page directory and enable paging.
+ */
+void initialize_paging(void);
+
 /**
  * Create new page directory prefilled with kernel higher half mapping.
  * Also maps the first 4MB of physical memory to the first 4MB of virtual memory (identity map for early user code).
@@ -164,16 +175,15 @@ struct PageDirectory* paging_create_new_page_directory(void);
 /**
  * Free page directory and release all associated page frames (excluding kernel mappings).
  * * @param page_dir Pointer to page directory (virtual address) to be freed.
+ * @return true if the page directory was successfully freed, false otherwise.
  */
-void paging_free_page_directory(struct PageDirectory *page_dir);
+bool paging_free_page_directory(struct PageDirectory *page_dir);
 
 /**
  * Get currently active page directory (physical address from CR3).
- * This function would typically return the physical address, or you might have a companion
- * function to convert this physical address to a kernel virtual address if needed.
- * * @return Physical address of the current page directory.
+ * * @return Pointer to the currently active page directory (virtual address).
  */
-void* paging_get_current_page_directory_physical_addr(void);
+struct PageDirectory* paging_get_current_page_directory_addr(void);
 
 /**
  * Change active page directory (loads physical address into CR3).
