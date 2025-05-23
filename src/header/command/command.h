@@ -15,10 +15,6 @@
 #define FILENAME_MAX 255 // Batas umum untuk ext2
 #endif
 
-#ifndef EXT2_ROOT_INO
-#define EXT2_ROOT_INO 1 // Asumsi inode 1 adalah root, sesuaikan jika perlu
-#endif
-
 // Struktur untuk menyimpan informasi direktori kerja saat ini
 // Anda mungkin perlu menyesuaikan ini berdasarkan bagaimana OS Anda melacak CWD
 typedef struct {
