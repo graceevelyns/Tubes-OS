@@ -320,7 +320,7 @@ void create_ext2(void) {
     // Inisialisasi block bitmap
     struct BlockBuffer block_bitmap_buffer;
     memset(block_bitmap_buffer.buf, 0, BLOCK_SIZE);
-    for (uint32_t i = SUPERBLOCK_SECTOR; i < bgd_table.table[0].bg_inode_table + INODES_TABLE_BLOCK_COUNT; i++) {
+    for (uint32_t i = 0; i < 22; i++) {
         if (i < BLOCKS_PER_GROUP) {
             set_bit_on(&block_bitmap_buffer, i);
         }
