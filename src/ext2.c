@@ -88,7 +88,6 @@ static uint32_t allocate_block(uint32_t preferred_bgd) {
     return 0;
 }
 
-// TODO
 int read_inode(struct EXT2Inode *inode, uint32_t inode_num) {
     if (inode_num == 0) { // Inode 0 tidak valid
         return -1; // Atau kode error spesifik
@@ -262,7 +261,7 @@ void create_ext2(void) {
     superblock.s_free_blocks_count = superblock.s_blocks_count;
     superblock.s_free_inodes_count = superblock.s_inodes_count;
     superblock.s_first_data_block = 2;
-    superblock.s_first_ino = 1;
+    superblock.s_first_ino = EXT2_ROOT_INO;
     superblock.s_blocks_per_group = BLOCKS_PER_GROUP;
     superblock.s_inodes_per_group = INODES_PER_GROUP;
     superblock.s_magic = EXT2_SUPER_MAGIC;
@@ -284,14 +283,19 @@ void create_ext2(void) {
             bgd_table.table[i].bg_block_bitmap = i * BLOCKS_PER_GROUP;
             bgd_table.table[i].bg_inode_bitmap = i * BLOCKS_PER_GROUP + 1;
             bgd_table.table[i].bg_inode_table = i * BLOCKS_PER_GROUP + 2;
-            bgd_table.table[i].bg_free_blocks_count = BLOCKS_PER_GROUP - 3;
+            bgd_table.table[i].bg_free_blocks_count = BLOCKS_PER_GROUP - 2 - INODES_TABLE_BLOCK_COUNT; // -2 untuk bitmap, -INODES_TABLE_BLOCK_COUNT untuk tabel inode
             bgd_table.table[i].bg_free_inodes_count = INODES_PER_GROUP;
             bgd_table.table[i].bg_used_dirs_count = 0; // No directories created yet
         } else {
             bgd_table.table[i].bg_block_bitmap = BGD_TABLE_SECTOR + 1;
             bgd_table.table[i].bg_inode_bitmap = BGD_TABLE_SECTOR + 2;
             bgd_table.table[i].bg_inode_table = BGD_TABLE_SECTOR + 3;
-            bgd_table.table[i].bg_free_blocks_count = BLOCKS_PER_GROUP - 22; // 22 blocks used in BG 0
+            // bgd_table.table[i].bg_free_blocks_count = BLOCKS_PER_GROUP - 22; // 22 blocks used in BG 0
+            // Jumlah blok bebas di BG0 dikurangi blok untuk metadata (superblock, bgd table, bitmaps, inode table)
+            // boot sector 1, kosong 1
+            // Superblock (1), BGD Table (1), Block Bitmap (1), Inode Bitmap (1), Inode Table (INODES_TABLE_BLOCK_COUNT)
+            // Boot sector tidak dihitung sebagai bagian dari blok bebas filesystem.
+            bgd_table.table[i].bg_free_blocks_count = BLOCKS_PER_GROUP - (1 + 1 + 1 + 1 + 1 + INODES_TABLE_BLOCK_COUNT);
             bgd_table.table[i].bg_free_inodes_count = INODES_PER_GROUP; 
             bgd_table.table[i].bg_used_dirs_count = 0; // No directories created yet
         }
@@ -308,14 +312,17 @@ void create_ext2(void) {
     // 22 bit pertama (0-21) pada block bitmap bernilai on (BOOT_SECTOR sampai Inode Table), sisanya off
     // bit pertama pada inode bitmap bernilai on (root inode), sisanya off
     
+    superblock.s_free_blocks_count = 0;
+    for (unsigned int i = 0; i < GROUPS_COUNT; i++) {
+        superblock.s_free_blocks_count += bgd_table.table[i].bg_free_blocks_count;
+    }
+    
     // Inisialisasi block bitmap
     struct BlockBuffer block_bitmap_buffer;
     memset(block_bitmap_buffer.buf, 0, BLOCK_SIZE);
-    for (uint32_t i = 0; i < BLOCKS_PER_GROUP; i++) {
-        if (i < 22) {
+    for (uint32_t i = SUPERBLOCK_SECTOR; i < bgd_table.table[0].bg_inode_table + INODES_TABLE_BLOCK_COUNT; i++) {
+        if (i < BLOCKS_PER_GROUP) {
             set_bit_on(&block_bitmap_buffer, i);
-        } else {
-            set_bit_off(&block_bitmap_buffer, i);
         }
     }
     

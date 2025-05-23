@@ -22,6 +22,8 @@
 #define SUPERBLOCK_SECTOR 2
 #define BGD_TABLE_SECTOR 3
 
+#define EXT2_ROOT_INO 2
+
 /**
  * inodes constant 
  * - reference: https://www.nongnu.org/ext2-doc/ext2.html#inode-table
@@ -394,7 +396,5 @@ void allocate_node_blocks(void *ptr, struct EXT2Inode *node, uint32_t prefered_b
  * @param inode location of the node
  */
 void sync_node(struct EXT2Inode *node, uint32_t inode);
-
-int read_inode(struct EXT2Inode *node, uint32_t inode); // TODO
 
 #endif
