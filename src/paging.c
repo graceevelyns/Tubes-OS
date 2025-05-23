@@ -48,7 +48,7 @@ void initialize_paging(void) {
 }
 
 void update_page_directory_entry(
-    volatile struct PageDirectory *page_dir,
+    struct PageDirectory *page_dir,
     void *physical_addr, 
     void *virtual_addr, 
     struct PageDirectoryEntryFlag flag
@@ -116,15 +116,27 @@ bool paging_free_user_page_frame(struct PageDirectory *page_dir, void *virtual_a
      */
     uint32_t page_index = ((uint32_t) virtual_addr >> 22) & 0x3FF;
     struct PageDirectoryEntry *entry = &page_dir->table[page_index];
-    if (entry->flag.present_bit) {
-        uint32_t physical_base = entry->lower_address << 22;
-        uint32_t page_frame_index = physical_base / PAGE_FRAME_SIZE;
-        if (page_frame_index < PAGE_FRAME_MAX_COUNT && page_manager_state.page_frame_map[page_frame_index] == true) {
-            struct PageDirectoryEntryFlag empty_flag = {0};
-            page_dir->table[page_index] = (struct PageDirectoryEntry) {0};
-            flush_single_tlb(virtual_addr);
-            page_manager_state.page_frame_map[page_frame_index] = false;
+    if (entry->flag.present_bit)
+    {
+        // getting physical address
+
+        // index frame
+        uint32_t frame_index = ((uint32_t)entry->higher_address) << 10 | entry->lower_address;
+
+        // if index valid
+        if (frame_index < PAGE_FRAME_MAX_COUNT)
+        {
+            page_manager_state.page_frame_map[frame_index] = false;
             page_manager_state.free_page_frame_count++;
+
+            // deallocat entry
+            entry->flag.present_bit = 0;
+            entry->flag.user_supervisor_bit = 0;
+            entry->flag.write_bit = 0;
+            entry->higher_address = 0;
+            entry->lower_address = 0;
+            flush_single_tlb(virtual_addr);
+
             return true;
         }
     }
@@ -137,11 +149,11 @@ struct PageDirectoryManager {
     bool page_directory_used[PAGE_DIR_TABLE_MAX_COUNT];
 };
 
-volatile struct PageDirectory page_directory_list[PAGE_DIR_TABLE_MAX_COUNT] __attribute__((aligned(0x1000)));
+__attribute__((aligned(0x1000))) static struct PageDirectory page_directory_list[PAGE_DIR_TABLE_MAX_COUNT] = {0};
 
 static struct PageDirectoryManager _pagedir_manager = {0};
 
-volatile struct PageDirectory* paging_create_new_page_directory(void) {
+struct PageDirectory* paging_create_new_page_directory(void) {
     int i = -1;
     do {
         i++;
@@ -161,38 +173,38 @@ volatile struct PageDirectory* paging_create_new_page_directory(void) {
     return &page_directory_list[i];
 }
 
-void paging_free_page_directory(volatile struct PageDirectory *page_dir_virtual) {
-    int i = 0;
-    while (i < PAGE_ENTRY_COUNT) {
-        page_dir_virtual->table[i].flag.present_bit = 0;
-        page_dir_virtual->table[i].flag.use_pagesize_4_mb = 0;
-        i++;
-    }
+// void paging_free_page_directory(struct PageDirectory *page_dir_virtual) {
+//     int i = 0;
+//     while (i < PAGE_ENTRY_COUNT) {
+//         page_dir_virtual->table[i].flag.present_bit = 0;
+//         page_dir_virtual->table[i].flag.use_pagesize_4_mb = 0;
+//         i++;
+//     }
 
-    i = -1;
-    do {
-        i++;
-    } while (
-        i != PAGE_DIR_TABLE_MAX_COUNT &&
-        &page_directory_list[i] != page_dir_virtual
-    );
-    if (i == PAGE_DIR_TABLE_MAX_COUNT) return false;
+//     i = -1;
+//     do {
+//         i++;
+//     } while (
+//         i != PAGE_DIR_TABLE_MAX_COUNT &&
+//         &page_directory_list[i] != page_dir_virtual
+//     );
+//     if (i == PAGE_DIR_TABLE_MAX_COUNT) return false;
 
-    _pagedir_manager.page_directory_used[i] = 0;
+//     _pagedir_manager.page_directory_used[i] = 0;
 
-    return true;
-}
+//     return true;
+// }
 
-void* paging_get_current_page_directory_physical_addr(void) {
-    uint32_t current_page_directory_phys_addr;
-    __asm__ volatile("mov %%cr3, %0" : "=r"(current_page_directory_phys_addr):);
-    uint32_t virtual_addr_page_dir = current_page_directory_phys_addr + KERNEL_VIRTUAL_ADDRESS_BASE;
-    return (struct PageDirectory*) virtual_addr_page_dir;
-}
+// void* paging_get_current_page_directory_physical_addr(void) {
+//     uint32_t current_page_directory_phys_addr;
+//     __asm__ volatile("mov %%cr3, %0" : "=r"(current_page_directory_phys_addr):);
+//     uint32_t virtual_addr_page_dir = current_page_directory_phys_addr + KERNEL_VIRTUAL_ADDRESS_BASE;
+//     return (struct PageDirectory*) virtual_addr_page_dir;
+// }
 
-void paging_load_page_directory(struct PageDirectory *page_dir_virtual_addr) {
-    uint32_t physical_addr_page_dir = (uint32_t) page_dir_virtual_addr;
-    if ((uint32_t) page_dir_virtual_addr > KERNEL_VIRTUAL_ADDRESS_BASE)
-        physical_addr_page_dir -= KERNEL_VIRTUAL_ADDRESS_BASE;
-    __asm__  volatile("mov %0, %%cr3" : /* <Empty> */ : "r"(physical_addr_page_dir): "memory");
-}
+// void paging_load_page_directory(struct PageDirectory *page_dir_virtual_addr) {
+//     uint32_t physical_addr_page_dir = (uint32_t) page_dir_virtual_addr;
+//     if ((uint32_t) page_dir_virtual_addr > KERNEL_VIRTUAL_ADDRESS_BASE)
+//         physical_addr_page_dir -= KERNEL_VIRTUAL_ADDRESS_BASE;
+//     __asm__  volatile("mov %0, %%cr3" : /* <Empty> */ : "r"(physical_addr_page_dir): "memory");
+// }
