@@ -37,11 +37,11 @@ int main(int argc, char *argv[]) {
         exit(1);
     }
 
-    bool is_replace = FALSE;
+    bool is_replace = false;
 
     if (argc > 4) {
         if (strcmp(argv[4], "-r", strlen(argv[4])) == 0) {
-            is_replace = TRUE;
+            is_replace = true;
         }
     }
 
@@ -55,7 +55,7 @@ int main(int argc, char *argv[]) {
 
     // Read target file, assuming file is less than 4 MiB
     FILE *fptr_target = fopen(argv[1], "r");
-    size_t filesize   = 0;
+    long filesize   = 0;
     if (fptr_target == NULL)
         filesize = 0;
     else {
@@ -81,7 +81,7 @@ int main(int argc, char *argv[]) {
     request.buffer_size = filesize;
     request.name = name;
     request.name_len = filename_length;
-    request.is_directory = FALSE;
+    request.is_directory = false;
     sscanf(argv[2], "%u", &request.parent_inode);
     sscanf(argv[1], "%s", request.name);
 
@@ -90,13 +90,13 @@ int main(int argc, char *argv[]) {
     int retcode = read(reqread);
     if (retcode == 0)
     {
-        bool same = TRUE;
+        bool same = true;
         for (uint32_t i = 0; i < filesize; i++)
         {
             if (read_buffer[i] != file_buffer[i])
             {
                 printf("not same\n");
-                same = FALSE;
+                same = false;
                 break;
             }
         }

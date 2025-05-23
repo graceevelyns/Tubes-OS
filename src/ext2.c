@@ -1,8 +1,3 @@
-#include <stdint.h>
-#include <stdbool.h>
-#include <stddef.h>
-// #include <string.h>
-#include "header/stdlib/string.h"
 #include "header/filesystem/ext2.h"
 
 static struct EXT2Superblock superblock;
@@ -794,7 +789,7 @@ void deallocate_blocks(void *_locations, uint32_t blocks) {
         }
         else
         {
-        deallocated = deallocate_block(locations + i, blocks, &block, i - 11, &last_bgd, TRUE);
+        deallocated = deallocate_block(locations + i, blocks, &block, i - 11, &last_bgd, true);
         }
         blocks -= deallocated;
         // uint32_t bgd = locations[i] / BLOCKS_PER_GROUP;
