@@ -75,7 +75,7 @@ int main(int argc, char *argv[]) {
     struct EXT2DriverRequest request;
     struct EXT2DriverRequest reqread;
     printf("Filename       : %s\n", name);
-    printf("Filename length: %ld\n", filename_length);
+    printf("Filename length: %u\n", filename_length);
 
     request.buf = file_buffer;
     request.buffer_size = filesize;
