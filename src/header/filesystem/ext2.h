@@ -23,7 +23,7 @@
 #define SUPERBLOCK_SECTOR 2
 #define BGD_TABLE_SECTOR 3
 
-#define EXT2_ROOT_INO 1
+#define EXT2_ROOT_INO 2
 
 /**
  * inodes constant 

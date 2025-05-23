@@ -10,7 +10,6 @@
 #include "header/memory/paging.h"
 #include <stdbool.h>
 
-
 void kernel_setup(void) {
     load_gdt(&_gdt_gdtr);
     pic_remap();
