@@ -70,12 +70,12 @@ int main(int argc, char *argv[]) {
 
     // EXT2 operations
     initialize_filesystem_ext2();
-    uint8_t filename_length = strlen(argv[1]);
     char *name = argv[1];
+    uint8_t filename_length = strlen(argv[1]);
     struct EXT2DriverRequest request;
     struct EXT2DriverRequest reqread;
     printf("Filename       : %s\n", name);
-    printf("Filename length: %d\n", filename_length);
+    printf("Filename length: %ld\n", filename_length);
 
     request.buf = file_buffer;
     request.buffer_size = filesize;
