@@ -19,12 +19,17 @@ static void console_draw_cursor() {
     uint8_t font_height = font.Height;
     uint8_t font_max_width = font.Width;
 
-    uint16_t px = cursor_col * font_max_width;
-    uint16_t py = cursor_row * font_height;
+    uint16_t base_px = cursor_col * font_max_width;
+    uint16_t base_py = cursor_row * font_height;
+    uint8_t cursor_thickness = 2;
 
-    for (uint8_t y = 0; y < font_height - 2; y++) {
-        for (uint8_t x = 0; x < font_max_width / 2; x++) {
-            vga_put_pixel(px + x, py + y, current_fg_color);
+    if (cursor_thickness > font_height) {
+        cursor_thickness = font_height;
+    }
+
+    for (uint8_t y_offset = font_height - cursor_thickness; y_offset < font_height; y_offset++) {
+        for (uint8_t x_offset = 0; x_offset < font_max_width; x_offset++) {
+            vga_put_pixel(base_px + x_offset, base_py + y_offset, current_fg_color);
         }
     }
 }

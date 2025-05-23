@@ -7,34 +7,37 @@
 #include "header/interrupt/interrupt.h"
 #include "header/driver/keyboard.h"
 #include "header/filesystem/ext2.h"
+#include "header/memory/paging.h"
 #include <stdbool.h>
 
 
 void kernel_setup(void) {
-    load_gdt(&_gdt_gdtr); //
-    gdt_install_tss();    // Ensure TSS is set up for syscalls/interrupts from user mode
-    set_tss_register();   //
+    load_gdt(&_gdt_gdtr);
+    pic_remap();
+    initialize_idt();
+    activate_keyboard_interrupt();
 
+    vga_set();
+    vga_set_palette_color();
+    console_init();
 
-    pic_remap();       //
-    initialize_idt();  //
-    // Keyboard interrupt will be managed by user shell via syscall
-    // The kernel's keyboard_state_activate() might set up initial state,
-    // but user shell SYSCALL_KEYBOARD_ACTIVATE will take precedence for its input.
+    initialize_filesystem_ext2();
+    gdt_install_tss();
+    set_tss_register();
 
-    vga_set();                  //
-    vga_set_palette_color();    //
-    console_init();             // Initialize kernel's console (if used for kernel messages)
-    
-    initialize_filesystem_ext2(); //
-    // init_cwd(1); // This is now done by user-shell's main()
+    paging_allocate_user_page_frame(&_paging_kernel_page_directory, (uint8_t*) 0);
+
+    struct EXT2DriverRequest request = {
+        .buf                   = (uint8_t*) 0,
+        .name                  = "shell",
+        .parent_inode                 = 1,
+        .buffer_size           = 0x100000,
+        .name_len              = 5,
+    };
+    read(request);
 
     set_tss_kernel_current_stack();
-    kernel_execute_user_program((uint8_t *)0);
+    kernel_execute_user_program((uint8_t*) 0);
 
-    // The following loop will not be reached if kernel_execute_user_program works correctly
-    // by transferring control to the user program and not returning.
-    while (true) {
-        // __asm__("hlt");
-    }
+    while (true);
 }
