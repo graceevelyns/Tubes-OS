@@ -359,9 +359,30 @@ void create_ext2(void) {
     // data directory diinisialisasi dengan dua entri: '.' dan '..' di dalam block data pertama di 0x2C00
     struct EXT2Inode root_inode_struct;
     memset(&root_inode_struct, 0, sizeof(struct EXT2Inode));
-    // TODO: katanya shell di inode 1 dan root di inode 2, nanti harusnya diubah
-    uint32_t root_inode_index = allocate_node(); 
-    init_directory_table(&root_inode_struct, root_inode_index, root_inode_index);
+    
+    uint32_t root_inode_to_use = EXT2_ROOT_INO; // Seharusnya bernilai 2
+    uint32_t bgd_idx_root = inode_to_bgd(root_inode_to_use);
+    uint32_t local_idx_root = inode_to_local(root_inode_to_use);
+
+    // Baca inode bitmap untuk Block Group Descriptor (BGD) root.
+    // Perlu buffer terpisah jika inode_bitmap_buffer sebelumnya digunakan untuk tujuan lain.
+    struct BlockBuffer current_inode_bitmap; 
+    read_blocks(current_inode_bitmap.buf, bgd_table.table[bgd_idx_root].bg_inode_bitmap, 1);
+
+    // Jika bit untuk EXT2_ROOT_INO belum di-set
+    if (!get_bit(&current_inode_bitmap, local_idx_root)) { 
+        set_bit_on(&current_inode_bitmap, local_idx_root);
+        write_blocks(current_inode_bitmap.buf, bgd_table.table[bgd_idx_root].bg_inode_bitmap, 1);
+
+        bgd_table.table[bgd_idx_root].bg_free_inodes_count--; 
+        superblock.s_free_inodes_count--;
+        
+        // Tulis perubahan ke disk
+        write_blocks(&bgd_table, BGD_TABLE_SECTOR, 1); 
+        write_blocks(&superblock, SUPERBLOCK_SECTOR, 1);
+    }
+    
+    init_directory_table(&root_inode_struct, root_inode_to_use, root_inode_to_use);
 }
 
 void initialize_filesystem_ext2(void) {
@@ -369,8 +390,8 @@ void initialize_filesystem_ext2(void) {
         create_ext2();
     }
     else {
-        read_blocks(&superblock, 1, 1);
-        read_blocks(&bgd_table, 2, 1);
+        read_blocks(&superblock, SUPERBLOCK_SECTOR, 1);
+        read_blocks(&bgd_table, BGD_TABLE_SECTOR, 1);
     }
 }
 

@@ -5,6 +5,10 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#ifndef KERNEL_VIRTUAL_ADDRESS_BASE // Definisi ada di sini
+#define KERNEL_VIRTUAL_ADDRESS_BASE 0xC0000000
+#endif
+
 // Note: MB often referring to MiB in context of memory management
 #define SYSTEM_MEMORY_MB     128
 
@@ -80,7 +84,7 @@ struct PageDirectoryEntry {
  * 
  * @param table Fixed-width array of PageDirectoryEntry with size PAGE_ENTRY_COUNT
  */
-volatile struct PageDirectory {
+struct PageDirectory {
     struct PageDirectoryEntry table[PAGE_ENTRY_COUNT];
 } __attribute__((packed)) __attribute__((aligned(0x1000)));
 
@@ -155,13 +159,13 @@ bool paging_free_user_page_frame(struct PageDirectory *page_dir, void *virtual_a
  * Also maps the first 4MB of physical memory to the first 4MB of virtual memory (identity map for early user code).
  * * @return Pointer to the newly created page directory (virtual address). Returns NULL if allocation failed.
  */
-volatile struct PageDirectory* paging_create_new_page_directory(void);
+struct PageDirectory* paging_create_new_page_directory(void);
 
 /**
  * Free page directory and release all associated page frames (excluding kernel mappings).
  * * @param page_dir Pointer to page directory (virtual address) to be freed.
  */
-void paging_free_page_directory(volatile struct PageDirectory *page_dir);
+void paging_free_page_directory(struct PageDirectory *page_dir);
 
 /**
  * Get currently active page directory (physical address from CR3).

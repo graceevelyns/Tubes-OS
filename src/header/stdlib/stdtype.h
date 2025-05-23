@@ -4,7 +4,7 @@
 /**
  * Unsigned integer representing object size
 */
-typedef long unsigned int size_t;
+// typedef long unsigned int size_t;
 
 /**
  * 32-bit unsigned integer

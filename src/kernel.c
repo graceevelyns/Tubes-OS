@@ -10,6 +10,7 @@
 #include "header/filesystem/ext2.h"
 #include "header/stdlib/string.h"
 #include "header/command/command.h"
+#include "header/memory/paging.h"
 
 struct BlockBuffer block_buffer;
 #define MAX_INPUT_TOKENS 10
@@ -52,7 +53,7 @@ int parse_input(char *input, char *tokens[], int max_tokens) {
 
 void kernel_setup(void) {
     load_gdt(&_gdt_gdtr);
-    // initialize_paging();
+    initialize_paging();
     pic_remap();
     initialize_idt();
     activate_keyboard_interrupt();
@@ -75,7 +76,7 @@ void kernel_setup(void) {
     int token_count;
     
     
-    cprint_cwd_path();
+    print_cwd_path();
     
     while (true) {
         if (get_keyboard_buffer(kernel_main_input_buffer, KEYBOARD_BUFFER_SIZE)) {

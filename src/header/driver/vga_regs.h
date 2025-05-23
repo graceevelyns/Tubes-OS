@@ -27,7 +27,6 @@
 #define VGA_WIDTH            320
 #define VGA_HEIGHT           200
 #define VGA_BPP              8
-// #define VGA_MEMORY_ADDR      ((uint8_t*)0xA0000 + 0xC0000000)
 #define VGA_MEMORY_ADDR      ((uint8_t*)0xA0000)
 #define VGA_MEMORY_SIZE      (VGA_WIDTH * VGA_HEIGHT)
 
