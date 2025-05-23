@@ -1,8 +1,9 @@
 #include <stdint.h>
 #include "header/cpu/gdt.h"
 #include "header/kernel-entrypoint.h"
-#include "header/driver/vga.h"
-#include "header/console/console.h"
+// #include "header/driver/vga.h"
+// #include "header/console/console.h"
+#include "header/text/framebuffer.h"
 #include "header/interrupt/idt.h"
 #include "header/interrupt/interrupt.h"
 #include "header/driver/keyboard.h"
@@ -16,9 +17,11 @@ void kernel_setup(void) {
     initialize_idt();
     activate_keyboard_interrupt();
 
-    vga_set();
-    vga_set_palette_color();
-    console_init();
+    framebuffer_clear();
+    framebuffer_set_cursor(0, 0);
+    // vga_set();
+    // vga_set_palette_color();
+    // console_init();
 
     initialize_filesystem_ext2();
     gdt_install_tss();

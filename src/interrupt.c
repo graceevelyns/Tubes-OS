@@ -4,6 +4,7 @@
 #include "header/driver/keyboard.h"
 #include "header/filesystem/ext2.h"
 #include "header/console/console.h"
+#include "header/text/framebuffer.h"
 
 void io_wait(void) {
     out(0x80, 0);
@@ -93,20 +94,22 @@ void syscall(struct InterruptFrame frame) {
             get_keyboard_buffer((char*) frame.cpu.general.ebx, frame.cpu.general.ecx);
             break;
         case 5:
-            console_putchar((char)frame.cpu.general.ebx);
-            console_set_color( (uint8_t)(frame.cpu.general.ecx & 0x0F), (uint8_t)((frame.cpu.general.ecx >> 4) & 0x0F) );
-            console_putchar((char)frame.cpu.general.ebx);
+            // console_putchar((char)frame.cpu.general.ebx);
+            // console_set_color( (uint8_t)(frame.cpu.general.ecx & 0x0F), (uint8_t)((frame.cpu.general.ecx >> 4) & 0x0F) );
+            // console_putchar((char)frame.cpu.general.ebx);
+            puts_char(frame.cpu.general.ebx, frame.cpu.general.ecx);
             break;
         case 6:
-            console_set_color( (uint8_t)(frame.cpu.general.edx & 0x0F), (uint8_t)((frame.cpu.general.edx >> 4) & 0x0F) );
-            {
-                const char* str_to_print = (const char*)frame.cpu.general.ebx;
-                uint32_t len_to_print = frame.cpu.general.ecx;
-                for (uint32_t i = 0; i < len_to_print; ++i) {
-                    if (str_to_print[i] == '\0') break;
-                    console_putchar(str_to_print[i]);
-                }
-            }
+            // console_set_color( (uint8_t)(frame.cpu.general.edx & 0x0F), (uint8_t)((frame.cpu.general.edx >> 4) & 0x0F) );
+            // {
+            //     const char* str_to_print = (const char*)frame.cpu.general.ebx;
+            //     uint32_t len_to_print = frame.cpu.general.ecx;
+            //     for (uint32_t i = 0; i < len_to_print; ++i) {
+            //         if (str_to_print[i] == '\0') break;
+            //         console_putchar(str_to_print[i]);
+            //     }
+            // }
+            puts((char*) frame.cpu.general.ebx, frame.cpu.general.ecx, frame.cpu.general.edx);
             break;
         case 7: 
             keyboard_state_activate();
