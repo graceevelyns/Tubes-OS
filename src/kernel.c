@@ -29,6 +29,7 @@ void kernel_setup(void) {
     initialize_filesystem_ext2(); //
     // init_cwd(1); // This is now done by user-shell's main()
 
+    set_tss_kernel_current_stack();
     kernel_execute_user_program((uint8_t *)0);
 
     // The following loop will not be reached if kernel_execute_user_program works correctly
