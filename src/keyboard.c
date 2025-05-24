@@ -77,12 +77,6 @@ void keyboard_state_activate(void){
         keyboard_driver_state.line_ready = false; 
         keyboard_driver_state.current_buffer_index = 0; 
         memset(keyboard_driver_state.keyboard_buffer, 0, KEYBOARD_BUFFER_SIZE); 
-
-        // keyboard_buffer_read_ptr = 0;
-        // keyboard_buffer_write_ptr = 0;
-        // framebuffer_set_cursor(keyboard_buffer_read_ptr, keyboard_buffer_write_ptr);
-
-        // keyboard_driver_state.read_extended_mode = false;
     }
 }
 
@@ -135,23 +129,6 @@ void keyboard_isr(void) {
 
         // --- Backspace Handling ---
         if (mapped_char == '\b') {
-            // if (keyboard_driver_state.current_buffer_index > 0) {
-            //     keyboard_driver_state.current_buffer_index--;
-            //     keyboard_driver_state.keyboard_buffer[keyboard_driver_state.current_buffer_index] = '\0';
-
-            //     if (keyboard_buffer_write_ptr > 0) {
-            //         keyboard_buffer_write_ptr--;
-            //     } else {
-            //         if (keyboard_buffer_read_ptr > 0) {
-            //             keyboard_buffer_read_ptr--;
-            //             keyboard_buffer_write_ptr = VGA_WIDTH - 1;
-            //         }
-            //         // Else: At 0,0 - cannot backspace further
-            //     }
-            //     framebuffer_write((uint8_t)keyboard_buffer_read_ptr, (uint8_t)keyboard_buffer_write_ptr, ' ', 0xF, 0x0);
-            //     framebuffer_set_cursor((uint8_t)keyboard_buffer_read_ptr, (uint8_t)keyboard_buffer_write_ptr);
-            // }
-
             if (keyboard_driver_state.current_buffer_index > 0) {
                 keyboard_driver_state.current_buffer_index--;
                 keyboard_driver_state.keyboard_buffer[keyboard_driver_state.current_buffer_index] = '\0';
@@ -160,40 +137,12 @@ void keyboard_isr(void) {
         }
         // --- Enter Handling ---
         else if (mapped_char == '\n') {
-            // keyboard_driver_state.keyboard_buffer[keyboard_driver_state.current_buffer_index] = '\0';
-            
-            // keyboard_buffer_read_ptr++;
-            // keyboard_buffer_write_ptr = 0;
-            
-            // // TODO: Implement scrolling if keyboard_buffer_read_ptr >= VGA_HEIGHT
-            
-            // framebuffer_write((uint8_t)keyboard_buffer_read_ptr, (uint8_t)keyboard_buffer_write_ptr + 1, ' ', 0xF, 0x0);
-            // framebuffer_set_cursor((uint8_t)keyboard_buffer_read_ptr, (uint8_t)keyboard_buffer_write_ptr);
-            
-            // keyboard_driver_state.line_ready = true;
-
             keyboard_driver_state.keyboard_buffer[keyboard_driver_state.current_buffer_index] = '\0';
             console_putchar('\n');
             keyboard_driver_state.line_ready = true;
         }
         // --- Printable Character Handling ---
         else if (mapped_char != 0) { 
-            // if (keyboard_driver_state.current_buffer_index < KEYBOARD_BUFFER_SIZE - 1) {
-            //     keyboard_driver_state.keyboard_buffer[keyboard_driver_state.current_buffer_index] = mapped_char;
-            //     keyboard_driver_state.current_buffer_index++;
-                
-            //     framebuffer_write((uint8_t)keyboard_buffer_read_ptr, (uint8_t)keyboard_buffer_write_ptr, mapped_char, 0xF, 0x0);
-                
-            //     keyboard_buffer_write_ptr++;
-            //     if (keyboard_buffer_write_ptr >= VGA_WIDTH) {
-            //         keyboard_buffer_write_ptr = 0;
-            //         keyboard_buffer_read_ptr++;
-            //     }
-            //     framebuffer_write((uint8_t)keyboard_buffer_read_ptr, (uint8_t)keyboard_buffer_write_ptr + 1, ' ', 0xF, 0x0);
-            //     framebuffer_set_cursor((uint8_t)keyboard_buffer_read_ptr, (uint8_t)keyboard_buffer_write_ptr);
-            // }
-            // // Else: Buffer full, ignore character?
-
             if (keyboard_driver_state.current_buffer_index < KEYBOARD_BUFFER_SIZE - 1) {
                 keyboard_driver_state.keyboard_buffer[keyboard_driver_state.current_buffer_index] = mapped_char;
                 keyboard_driver_state.current_buffer_index++;

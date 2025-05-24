@@ -37,7 +37,6 @@ static char shell_input_buffer[KEYBOARD_BUFFER_SIZE];
 #define MAX_INPUT_TOKENS 10
 static char *shell_tokens[MAX_INPUT_TOKENS];
 
-// Function to parse input (moved from kernel.c)
 int parse_input(char *input, char *tokens[], int max_tokens) {
     int count = 0;
     bool in_token = false;
@@ -45,7 +44,7 @@ int parse_input(char *input, char *tokens[], int max_tokens) {
     while (*input != '\0' && count < max_tokens) {
         if (*input == ' ' || *input == '\t' || *input == '\n' || *input == '\r') {
             if (in_token) {
-                *input = '\0'; // Null-terminate the token
+                *input = '\0';
                 in_token = false;
             }
         } else {
@@ -56,8 +55,6 @@ int parse_input(char *input, char *tokens[], int max_tokens) {
         }
         input++;
     }
-    // Ensure the last token is null-terminated if the input doesn't end with a space
-    // This is implicitly handled if the shell_input_buffer was null-terminated after reading.
     return count;
 }
 
@@ -71,9 +68,7 @@ void shell_putchar(char c) {
 
 
 int main(void) {
-    // Initialize current working directory state.
-    // EXT2_ROOT_INO is typically 2.
-    // init_cwd(EXT2_ROOT_INO);
+    init_cwd(EXT2_ROOT_INO);
 
     struct BlockBuffer      bl[2]   = {0};
     struct EXT2DriverRequest request = {
@@ -85,41 +80,23 @@ int main(void) {
     };
     int32_t retcode;
     syscall(0, (uint32_t) &request, (uint32_t) &retcode, 0);
-    if (retcode == 0)
+    if (retcode == 2)
         syscall(6, (uint32_t) "owo\n", 4, 0xF);
 
-    // Activate keyboard input via syscall
     syscall(SYSCALL_KEYBOARD_ACTIVATE, 0, 0, 0);
+    shell_putstring("Welcome to the User Shell!\n");
+    syscall(SYSCALL_PUTS, (uint32_t)0x698b, 28, DEFAULT_COLOR_ATTR);
 
     int token_count;
-    // char buf;
     while (true) {
-        // get keyboard input and then show the char in the console
-        // syscall(SYSCALL_GET_KEYBOARD_BUF, (uint32_t)&buf, 1, 0);
-        // if (buf == '\n' || buf == '\r') {
-        //     shell_putchar('\n'); // Print newline on Enter
-        //     continue; // Skip processing for just Enter key
-        // } else if (buf == 0x7F) { // Handle backspace (0x7F is ASCII DEL)
-        //     // Handle backspace logic here, e.g., remove last character from input buffer
-        //     // This is a placeholder; actual implementation would require managing the input buffer.
-        //     continue;
-        // } else {
-        //     shell_putchar(buf); // Echo the character
-        // }
-        shell_putstring(cwd_state.current_path); // Access extern cwd_state for path
+        shell_putstring(cwd_state.current_path);
         shell_putstring(">");
 
-        // Get keyboard input via syscall
         bool line_ready = false;
-        // Poll until a line is ready. In a more advanced shell, this might block.
         while(!line_ready) {
             syscall(SYSCALL_GET_KEYBOARD_BUF, (uint32_t)shell_input_buffer, KEYBOARD_BUFFER_SIZE, (uint32_t)&line_ready);
-            // A small delay or yield could be added here if the OS supports it,
-            // to prevent busy-waiting too aggressively if no input is ready.
         }
 
-
-        // Remove newline characters from the end of the input buffer
         int len = strlen(shell_input_buffer);
         if (len > 0 && (shell_input_buffer[len - 1] == '\n' || shell_input_buffer[len - 1] == '\r')) {
             shell_input_buffer[len - 1] = '\0';
@@ -129,7 +106,7 @@ int main(void) {
         }
 
         if (strlen(shell_input_buffer) == 0) {
-            continue; // Empty input, show prompt again
+            continue;
         }
 
         token_count = parse_input(shell_input_buffer, shell_tokens, MAX_INPUT_TOKENS);
@@ -185,12 +162,7 @@ int main(void) {
                 }
             } else if (strcmp(command, "clear", strlen("clear")) == 0 || strcmp(command, "cls", strlen("cls")) == 0) {
                  if (strlen(command) == strlen("clear") || strlen(command) == strlen("cls")) {
-                    // To clear the screen, the user shell would ideally have a syscall for it.
-                    // If console.c's console_clear() is not directly callable,
-                    // this needs a new syscall, e.g., SYSCALL_CLEAR_SCREEN.
-                    // For now, we'll assume such a syscall might not exist and print newlines.
-                    // A proper clear would be: syscall(SYSCALL_CLEAR_SCREEN, 0,0,0);
-                    for(int i=0; i<25; ++i) shell_putchar('\n'); // Basic clear
+                    for(int i=0; i<25; ++i) shell_putchar('\n');
                  } else {
                     shell_putstring("Perintah tidak dikenal: ");
                     shell_putstring(command);
