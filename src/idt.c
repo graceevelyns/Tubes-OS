@@ -21,7 +21,11 @@ void initialize_idt(void) {
     */
 
     for (uint8_t i = 0; i < ISR_STUB_TABLE_LIMIT; i++) {
-        set_interrupt_gate(i, isr_stub_table[i], GDT_KERNEL_CODE_SEGMENT_SELECTOR, 0);
+        uint8_t privilege = 0;
+        if (i == 0x30) {
+            privilege = 0x3; // User privilege
+        }
+        set_interrupt_gate(i, isr_stub_table[i], GDT_KERNEL_CODE_SEGMENT_SELECTOR, privilege);
     }
     
     __asm__ volatile("lidt %0" : : "m"(_idt_idtr));
@@ -42,7 +46,7 @@ void set_interrupt_gate(
     idt_int_gate->offset_high = (handler_offset >> 16) & 0xFFFF;
     idt_int_gate->segment     = gdt_seg_selector;
     idt_int_gate->_reserved   = 0;
-    idt_int_gate->privilege   = privilege;
+    idt_int_gate->privilege   = 0b11 & privilege;
 
     // Target system 32-bit and flag this as valid interrupt gate
     idt_int_gate->_r_bit_1    = INTERRUPT_GATE_R_BIT_1;

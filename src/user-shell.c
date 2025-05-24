@@ -6,6 +6,8 @@
                                          // and syscall numbers (or define syscall numbers separately)
 #include "header/driver/keyboard.h"      // For KEYBOARD_BUFFER_SIZE
 
+#define BLOCK_COUNT 16
+
 // Syscall function (as defined in the original user-shell.c)
 void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx) {
     __asm__ volatile("mov %0, %%ebx" : /* <Empty> */ : "r"(ebx));
@@ -71,14 +73,39 @@ void shell_putchar(char c) {
 int main(void) {
     // Initialize current working directory state.
     // EXT2_ROOT_INO is typically 2.
-    init_cwd(EXT2_ROOT_INO);
+    // init_cwd(EXT2_ROOT_INO);
+
+    struct BlockBuffer      bl[2]   = {0};
+    struct EXT2DriverRequest request = {
+        .buf                   = &bl,
+        .name                  = "shell",
+        .parent_inode                 = 2,
+        .buffer_size           = BLOCK_SIZE * BLOCK_COUNT,
+        .name_len = 5,
+    };
+    int32_t retcode;
+    syscall(0, (uint32_t) &request, (uint32_t) &retcode, 0);
+    if (retcode == 0)
+        syscall(6, (uint32_t) "owo\n", 4, 0xF);
 
     // Activate keyboard input via syscall
     syscall(SYSCALL_KEYBOARD_ACTIVATE, 0, 0, 0);
 
     int token_count;
-
+    // char buf;
     while (true) {
+        // get keyboard input and then show the char in the console
+        // syscall(SYSCALL_GET_KEYBOARD_BUF, (uint32_t)&buf, 1, 0);
+        // if (buf == '\n' || buf == '\r') {
+        //     shell_putchar('\n'); // Print newline on Enter
+        //     continue; // Skip processing for just Enter key
+        // } else if (buf == 0x7F) { // Handle backspace (0x7F is ASCII DEL)
+        //     // Handle backspace logic here, e.g., remove last character from input buffer
+        //     // This is a placeholder; actual implementation would require managing the input buffer.
+        //     continue;
+        // } else {
+        //     shell_putchar(buf); // Echo the character
+        // }
         shell_putstring(cwd_state.current_path); // Access extern cwd_state for path
         shell_putstring(">");
 
