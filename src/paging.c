@@ -188,7 +188,7 @@ bool paging_free_page_directory(struct PageDirectory *page_dir) {
      */
     for (int i = 0 ; i < PAGING_DIRECTORY_TABLE_MAX_COUNT;i++) {
         if (&page_directory_list[i] == page_dir) {
-            page_directory_manager.page_directory_used[i] = true;
+            page_directory_manager.page_directory_used[i] = false;
             memset(&page_directory_list[i], 0, sizeof(struct PageDirectory));
             return true;
         }
