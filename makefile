@@ -28,6 +28,7 @@ clean:
 	rm -rf bin/*.o bin/*.iso $(OUTPUT_FOLDER)/kernel
 disk:
 	@qemu-img create -f raw $(OUTPUT_FOLDER)/$(DISK_NAME).bin 4M
+	@echo Creating empty disk image...
 
 
 kernel:
