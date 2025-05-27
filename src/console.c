@@ -11,8 +11,8 @@
 // State 
 static uint8_t cursor_row = 0;
 static uint8_t cursor_col = 0;
-static uint8_t current_fg_color = 4; // default: White
-static uint8_t current_bg_color = 0; // default: Black 
+static uint8_t current_fg_color = 188; // default: Dark Red
+static uint8_t current_bg_color = 4; // default: Dark Red
 
 // --- Cursor ---
 static void console_draw_cursor() {
