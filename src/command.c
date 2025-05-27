@@ -177,9 +177,6 @@ bool get_inode_from_path(const char *path_str, uint32_t base_inode_num,
         uint16_t offset = 0;
         bool found_token = false;
         uint32_t dir_content_actual_size = BLOCK_SIZE; 
-        if (dir_req.buffer_size > 0 && dir_req.buffer_size <= sizeof(fs_op_buffer)) {
-             dir_content_actual_size = dir_req.buffer_size; 
-        }
 
         while (offset < dir_content_actual_size) {
             if (entry_iter->inode == 0 && entry_iter->rec_len == 0) break; 
@@ -222,68 +219,137 @@ bool get_inode_from_path(const char *path_str, uint32_t base_inode_num,
 }
 
 void cmd_cd(const char *path) {
-    uint32_t target_inode_num;
-    bool is_target_dir;
+    // Handle special cases
+    if (!path || strlen(path) == 0) {
+        return; // No path specified, stay in current directory
+    }
 
-    if (get_inode_from_path(path, cwd_state.current_inode, &target_inode_num, &is_target_dir, NULL)) {
-        if (is_target_dir) {
-            cwd_state.current_inode = target_inode_num;
-            
-            char new_path_temp[PATH_MAX];
-            if (path[0] == '/') {
-                strncpy(path, new_path_temp, PATH_MAX - 1);
+    // Simple case: absolute path starting with /
+    if (path[0] == '/') {
+        uint32_t target_inode_num;
+        bool is_target_dir;
+        
+        if (get_inode_from_path(path, EXT2_ROOT_INO, &target_inode_num, &is_target_dir, NULL)) {
+            if (is_target_dir) {
+                cwd_state.current_inode = target_inode_num;
+                strncpy(path, cwd_state.current_path, PATH_MAX - 1);
+                cwd_state.current_path[PATH_MAX-1] = '\0';
+                return;
             } else {
-                strncpy(cwd_state.current_path, new_path_temp, PATH_MAX - 1);
-                new_path_temp[PATH_MAX-1] = '\0'; 
+                _shell_console_putstring("cd: '"); _shell_console_putstring(path); _shell_console_putstring("' bukan direktori.\n");
+                return;
+            }
+        } else {
+            _shell_console_putstring("cd: Path '"); _shell_console_putstring(path); _shell_console_putstring("' tidak ditemukan.\n");
+            return;
+        }
+    }
 
-                if (strcmp(path, ".", 2) == 0 && strlen(path) == 1) {
-                } else if (strcmp(path, "..", 3) == 0 && strlen(path) == 2) {
-                    int len = strlen(new_path_temp);
-                    if (len > 1) { 
-                        for (int i = len - 1; i >= 0; i--) {
-                            if (new_path_temp[i] == '/') {
-                                new_path_temp[i == 0 ? 1 : i] = '\0'; 
-                                break;
-                            }
-                        }
-                        if (new_path_temp[0] == '\0' && len > 1) { 
-                            new_path_temp[0] = '/'; new_path_temp[1] = '\0';
-                        }
-                    }
-                } else { 
-                    int current_len = strlen(new_path_temp);
-                    if (current_len > 0 && new_path_temp[current_len - 1] != '/' && (current_len + 1 < PATH_MAX) ) {
-                        new_path_temp[current_len++] = '/';
-                    } else if (current_len == 0 && (current_len + 1 < PATH_MAX)) { 
-                        new_path_temp[current_len++] = '/';
-                    }
-                    new_path_temp[current_len] = '\0'; 
+    // For relative paths, we need to read the current directory to find the target
+    struct EXT2DriverRequest dir_req = {
+        .buf = fs_op_buffer,
+        .buffer_size = sizeof(fs_op_buffer),
+        .is_directory = true,
+        .name = (char*)path,
+        .name_len = strlen(path),
+        .parent_inode = cwd_state.current_inode
+    };
 
-                    if (strlen(new_path_temp) + strlen(path) < PATH_MAX) {
-                         append(new_path_temp, path, new_path_temp); 
-                    } else {
-                        _shell_console_putstring("cd: Path too long.\n"); return;
+    int8_t retcode;
+    syscall(SYSCALL_READ_DIRECTORY, (uint32_t)&dir_req, (uint32_t)&retcode, 0);
+
+    if (retcode == 1) {
+        _shell_console_putstring("cd: '"); _shell_console_putstring(path); _shell_console_putstring("' bukan direktori.\n");
+        return;
+    } else if (retcode == 2) {
+        _shell_console_putstring("cd: direktori '"); _shell_console_putstring(path); _shell_console_putstring("' tidak ditemukan.\n");
+        return;
+    } else if (retcode == 3 || retcode == 4) {
+        _shell_console_putstring("cd: parent folder invalid.\n");
+        return;
+    } else if (retcode == -1) {
+        _shell_console_putstring("cd: directory table may be too large.\n");
+        return;
+    }
+
+    // Parse the directory entries to find the current and parent inodes
+    uint8_t* dir_req_walker = (uint8_t*)fs_op_buffer;
+    struct EXT2DirectoryEntry* entry = (struct EXT2DirectoryEntry*) dir_req_walker;
+
+    uint32_t new_current_inode = 0;
+    uint32_t parent_inode = 0;
+    bool found_current = false;
+    bool found_parent = false;
+
+    // Walk through directory entries to find "." and ".." entries
+    while (entry->inode != 0 && (uint32_t)(dir_req_walker - (uint8_t*)fs_op_buffer) < sizeof(fs_op_buffer)) {
+        char* entry_name = (char*)((uint8_t*)entry + sizeof(struct EXT2DirectoryEntry));
+        
+        if (entry->name_len == 2 && memcmp(entry_name, "..", 2) == 0) {
+            parent_inode = entry->inode;
+            found_parent = true;
+        } else if (entry->name_len == 1 && memcmp(entry_name, ".", 1) == 0) {
+            new_current_inode = entry->inode;
+            found_current = true;
+        }
+
+        if (found_current && found_parent) {
+            break;
+        }
+
+        dir_req_walker += entry->rec_len;
+        entry = (struct EXT2DirectoryEntry*) dir_req_walker;
+    }
+
+    // Update current working directory based on the path
+    if (strcmp(path, ".", 2) == 0 && strlen(path) == 1) {
+        // Stay in current directory - no change needed
+        return;
+    } else if (strcmp(path, "..", 3) == 0 && strlen(path) == 2) {
+        // Go to parent directory
+        if (found_parent) {
+            cwd_state.current_inode = parent_inode;
+            
+            // Update path string - remove last component
+            int len = strlen(cwd_state.current_path);
+            if (len > 1) { // Not root directory
+                // Find last slash and truncate there
+                for (int i = len - 1; i >= 0; i--) {
+                    if (cwd_state.current_path[i] == '/') {
+                        cwd_state.current_path[i == 0 ? 1 : i] = '\0'; 
+                        break;
                     }
                 }
             }
-            
-            int final_len = strlen(new_path_temp);
-            while (final_len > 1 && new_path_temp[final_len - 1] == '/') {
-                new_path_temp[--final_len] = '\0';
-            }
-            if (final_len == 0) { 
-                strncpy("/", new_path_temp, PATH_MAX-1);
-                new_path_temp[PATH_MAX-1] = '\0';
-            }
-
-            strncpy(new_path_temp, cwd_state.current_path, PATH_MAX -1);
-            cwd_state.current_path[PATH_MAX-1] = '\0';
-
+            // If we're already at root, path stays as "/"
         } else {
-            _shell_console_putstring("cd: '"); _shell_console_putstring(path); _shell_console_putstring("' bukan direktori.\n");
+            _shell_console_putstring("cd: tidak dapat menemukan parent directory.\n");
         }
     } else {
-        _shell_console_putstring("cd: Path '"); _shell_console_putstring(path); _shell_console_putstring("' tidak ditemukan.\n");
+        // Regular directory name - change to subdirectory
+        if (found_current) {
+            cwd_state.current_inode = new_current_inode;
+            
+            // Update path string - add new component
+            int current_len = strlen(cwd_state.current_path);
+            
+            // Add slash if needed (and not root)
+            if (current_len > 0 && cwd_state.current_path[current_len - 1] != '/' && (current_len + 1 < PATH_MAX)) {
+                cwd_state.current_path[current_len++] = '/';
+                cwd_state.current_path[current_len] = '\0';
+            }
+            
+            // Add directory name
+            if (current_len + strlen(path) < PATH_MAX) {
+                append(cwd_state.current_path, path, cwd_state.current_path);
+                cwd_state.current_path[PATH_MAX-1] = '\0';
+            } else {
+                _shell_console_putstring("cd: Path too long.\n"); 
+                return;
+            }
+        } else {
+            _shell_console_putstring("cd: gagal mengubah direktori.\n");
+        }
     }
 }
 
