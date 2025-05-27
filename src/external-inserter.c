@@ -88,8 +88,8 @@ int main(int argc, char *argv[]) {
     reqread = request;
     reqread.buf = read_buffer;
     int retcode = read(reqread);
-    if (retcode == 0)
-    {
+    bool is_shell = strcmp(request.name, "shell", 5) == 0;
+    if (retcode == 0 || is_shell) {
         bool same = true;
         for (uint32_t i = 0; i < filesize; i++)
         {

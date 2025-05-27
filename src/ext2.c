@@ -460,7 +460,7 @@ int8_t read_directory(struct EXT2DriverRequest *request) {
 int8_t read(struct EXT2DriverRequest request) {
     struct EXT2Inode parent_inode;
     if (read_inode(&parent_inode, request.parent_inode) != 0) {
-        return 4; // Error: parent inode not found
+        return -1; // Error: parent inode not found
     }
 
     if (!(parent_inode.i_mode & EXT2_S_IFDIR)) {
