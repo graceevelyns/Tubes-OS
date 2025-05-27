@@ -85,7 +85,7 @@ int main(void) {
     else {
         syscall(6, (uint32_t) "Error: Shell is not a regular file.\n", 36, 0xF);
         syscall(6, (uint32_t) "Error: Shell not found.\n", 25, 0xF);
-        return -1; // Exit if shell cannot be loaded
+        // return -1; // Exit if shell cannot be loaded
     }
 
     syscall(SYSCALL_KEYBOARD_ACTIVATE, 0, 0, 0);

@@ -429,7 +429,7 @@ int8_t read_directory(struct EXT2DriverRequest *request) {
     }
 
     if (!(parent_inode.i_mode & EXT2_S_IFDIR)) {
-        return -1; // Error: parent inode is not a directory
+        return 4; // Error: parent inode is not a directory
     }
 
     uint8_t dir_buffer[BLOCK_SIZE];
@@ -464,7 +464,7 @@ int8_t read(struct EXT2DriverRequest request) {
     }
 
     if (!(parent_inode.i_mode & EXT2_S_IFDIR)) {
-        return -1; // Error: parent inode is not a directory
+        return 4; // Error: parent inode is not a directory
     }
 
     uint8_t dir_buffer[BLOCK_SIZE];
@@ -484,7 +484,7 @@ int8_t read(struct EXT2DriverRequest request) {
             }
             
             if (file_inode.i_size > request.buffer_size) {
-                return -1; // Error: buffer size too small
+                return 2; // Error: buffer size too small
             }
             
             uint32_t blocks_to_read = (file_inode.i_size + BLOCK_SIZE - 1) / BLOCK_SIZE;
@@ -516,7 +516,7 @@ int8_t read(struct EXT2DriverRequest request) {
         entry = get_next_directory_entry(entry);
     }
     
-    return 2; // Error: entry not found
+    return 3; // Error: entry not found
 }
 
 int8_t write(struct EXT2DriverRequest *request) {
@@ -718,7 +718,7 @@ int8_t delete(struct EXT2DriverRequest request) {
     struct EXT2Inode parent_inode;
     if (read_inode(&parent_inode, request.parent_inode) != 0 || 
         !(parent_inode.i_mode & EXT2_S_IFDIR)) {
-        return 1; // Parent inode tidak valid atau bukan direktori
+        return 3; // Parent inode tidak valid atau bukan direktori
     }
 
     uint8_t dir_buffer[BLOCK_SIZE];
@@ -746,7 +746,7 @@ int8_t delete(struct EXT2DriverRequest request) {
     
     if (request.is_directory) {
         if (!(target_inode.i_mode & EXT2_S_IFDIR)) {
-            return 1; // Konflik: ingin hapus direktori, tapi ada berkas dengan nama sama
+            return -1; // Konflik: ingin hapus direktori, tapi ada berkas dengan nama sama
         }
         
         if (!is_directory_empty(entry->inode)) {
