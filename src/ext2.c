@@ -511,6 +511,53 @@ int8_t read(struct EXT2DriverRequest request) {
                 }
             }
             
+            // Read doubly indirect blocks (i_block[13])
+            if (blocks_read < blocks_to_read && file_inode.i_block[13] != 0) {
+                uint32_t doubly_indirect[BLOCK_SIZE/sizeof(uint32_t)];
+                read_blocks(doubly_indirect, file_inode.i_block[13], 1);
+                
+                for (uint32_t i = 0; i < BLOCK_SIZE/sizeof(uint32_t) && blocks_read < blocks_to_read; i++) {
+                    if (doubly_indirect[i] != 0) {
+                        uint32_t indirect[BLOCK_SIZE/sizeof(uint32_t)];
+                        read_blocks(indirect, doubly_indirect[i], 1);
+                        
+                        for (uint32_t j = 0; j < BLOCK_SIZE/sizeof(uint32_t) && blocks_read < blocks_to_read; j++) {
+                            if (indirect[j] != 0) {
+                                read_blocks((uint8_t *)request.buf + blocks_read * BLOCK_SIZE, indirect[j], 1);
+                                blocks_read++;
+                            }
+                        }
+                    }
+                }
+            }
+            
+            // Read triply indirect blocks (i_block[14])
+            if (blocks_read < blocks_to_read && file_inode.i_block[14] != 0) {
+                uint32_t triply_indirect[BLOCK_SIZE/sizeof(uint32_t)];
+                read_blocks(triply_indirect, file_inode.i_block[14], 1);
+                
+                for (uint32_t i = 0; i < BLOCK_SIZE/sizeof(uint32_t) && blocks_read < blocks_to_read; i++) {
+                    if (triply_indirect[i] != 0) {
+                        uint32_t doubly_indirect[BLOCK_SIZE/sizeof(uint32_t)];
+                        read_blocks(doubly_indirect, triply_indirect[i], 1);
+                        
+                        for (uint32_t j = 0; j < BLOCK_SIZE/sizeof(uint32_t) && blocks_read < blocks_to_read; j++) {
+                            if (doubly_indirect[j] != 0) {
+                                uint32_t indirect[BLOCK_SIZE/sizeof(uint32_t)];
+                                read_blocks(indirect, doubly_indirect[j], 1);
+                                
+                                for (uint32_t k = 0; k < BLOCK_SIZE/sizeof(uint32_t) && blocks_read < blocks_to_read; k++) {
+                                    if (indirect[k] != 0) {
+                                        read_blocks((uint8_t *)request.buf + blocks_read * BLOCK_SIZE, indirect[k], 1);
+                                        blocks_read++;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            
             return 0; // Success
         }
         entry = get_next_directory_entry(entry);
@@ -894,14 +941,14 @@ void allocate_node_blocks(void *ptr, struct EXT2Inode *node, uint32_t preferred_
     uint32_t blocks_needed = node->i_blocks;
     uint32_t blocks_allocated = 0;
     
-    // direct blocks
+    // direct blocks (i_block[0] to i_block[11])
     for (uint32_t i = 0; i < 12 && blocks_allocated < blocks_needed; i++) {
         node->i_block[i] = allocate_block(preferred_bgd);
         write_blocks((uint8_t *)ptr + blocks_allocated * BLOCK_SIZE, node->i_block[i], 1);
         blocks_allocated++;
     }
     
-    // indirect blocks
+    // indirect blocks (i_block[12])
     if (blocks_allocated < blocks_needed) {
         uint32_t indirect[BLOCK_SIZE/sizeof(uint32_t)] = {0};
         node->i_block[12] = allocate_block(preferred_bgd);
@@ -913,6 +960,55 @@ void allocate_node_blocks(void *ptr, struct EXT2Inode *node, uint32_t preferred_
         }
         
         write_blocks(indirect, node->i_block[12], 1);
+    }
+    
+    // doubly indirect blocks (i_block[13])
+    if (blocks_allocated < blocks_needed) {
+        uint32_t doubly_indirect[BLOCK_SIZE/sizeof(uint32_t)] = {0};
+        node->i_block[13] = allocate_block(preferred_bgd);
+        
+        for (uint32_t i = 0; i < BLOCK_SIZE/sizeof(uint32_t) && blocks_allocated < blocks_needed; i++) {
+            uint32_t indirect[BLOCK_SIZE/sizeof(uint32_t)] = {0};
+            doubly_indirect[i] = allocate_block(preferred_bgd);
+            
+            for (uint32_t j = 0; j < BLOCK_SIZE/sizeof(uint32_t) && blocks_allocated < blocks_needed; j++) {
+                indirect[j] = allocate_block(preferred_bgd);
+                write_blocks((uint8_t *)ptr + blocks_allocated * BLOCK_SIZE, indirect[j], 1);
+                blocks_allocated++;
+            }
+            
+            write_blocks(indirect, doubly_indirect[i], 1);
+        }
+        
+        write_blocks(doubly_indirect, node->i_block[13], 1);
+    }
+    
+    // triply indirect blocks (i_block[14])
+    if (blocks_allocated < blocks_needed) {
+        uint32_t triply_indirect[BLOCK_SIZE/sizeof(uint32_t)] = {0};
+        node->i_block[14] = allocate_block(preferred_bgd);
+        
+        for (uint32_t i = 0; i < BLOCK_SIZE/sizeof(uint32_t) && blocks_allocated < blocks_needed; i++) {
+            uint32_t doubly_indirect[BLOCK_SIZE/sizeof(uint32_t)] = {0};
+            triply_indirect[i] = allocate_block(preferred_bgd);
+            
+            for (uint32_t j = 0; j < BLOCK_SIZE/sizeof(uint32_t) && blocks_allocated < blocks_needed; j++) {
+                uint32_t indirect[BLOCK_SIZE/sizeof(uint32_t)] = {0};
+                doubly_indirect[j] = allocate_block(preferred_bgd);
+                
+                for (uint32_t k = 0; k < BLOCK_SIZE/sizeof(uint32_t) && blocks_allocated < blocks_needed; k++) {
+                    indirect[k] = allocate_block(preferred_bgd);
+                    write_blocks((uint8_t *)ptr + blocks_allocated * BLOCK_SIZE, indirect[k], 1);
+                    blocks_allocated++;
+                }
+                
+                write_blocks(indirect, doubly_indirect[j], 1);
+            }
+            
+            write_blocks(doubly_indirect, triply_indirect[i], 1);
+        }
+        
+        write_blocks(triply_indirect, node->i_block[14], 1);
     }
 }
 
