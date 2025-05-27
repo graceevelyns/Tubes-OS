@@ -95,7 +95,53 @@ int main(int argc, char *argv[]) {
         {
             if (read_buffer[i] != file_buffer[i])
             {
+                printf("at i: %d\n",i);
+                printf("read_buffer[i]: %c %c %02x %02x\n",read_buffer[i], read_buffer[i+1],read_buffer[i], read_buffer[i+1]);
+                printf("file_buffer[i]: %c %c %02x %02x\n",file_buffer[i], read_buffer[i+1], file_buffer[i], read_buffer[i+1]);
+                if(i > 0){
+                    printf("read_buffer[i-1]: %c\n",read_buffer[i-1]);
+                    printf("file_buffer[i-1]: %c\n",file_buffer[i-1]);
+                }
+
+                // print the next 100 hex after i
+                printf("read_buffer[i..i+99]: \n");
+                for (int k = i; k < i + 100; k++) {
+                    printf("%02x ", read_buffer[k]);
+                }
+                printf("\n");
+
+                printf("file_buffer[i..i+99]: \n");
+                for (int k = i; k < i + 100; k++) {
+                    printf("%02x ", file_buffer[k]);
+                }
+                printf("\n");
+
                 printf("not same\n");
+
+                printf("read_buffer before: \n");
+                for(int k = i-100; k <= i; k++){
+                    printf("%02x",read_buffer[k]);
+                }
+                printf("\n");
+                printf("file_buffer before: \n");
+                for(int k = i-100; k <= i; k++){
+                    printf("%02x",file_buffer[k]);
+                }
+                printf("\n");
+                printf("read_buffer after: \n");
+                for(int k = i+512; k <= i + 512 + 100; k++){
+                    printf("%02x",read_buffer[k]);
+                }
+                printf("\n");
+                printf("file_buffer after: \n");
+                for(int k = i+512; k <= i + 512 + 100; k++){
+                    printf("%02x",file_buffer[k]);
+                }
+                printf("\n");
+
+                for(int i = 0; i < strlen(read_buffer); i++){
+                    printf("%c",read_buffer[i]);
+                }
                 same = false;
                 break;
             }
