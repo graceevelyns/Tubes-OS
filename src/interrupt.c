@@ -88,7 +88,7 @@ void syscall(struct InterruptFrame frame) {
             console_putchar((char)frame.cpu.general.ebx);
             break;
         case 6:
-            console_putstring((const char*)(frame.cpu.general.ebx + 0x200));
+            console_putstring((const char*)(frame.cpu.general.ebx));
             break;
         case 7: 
             keyboard_state_activate();
