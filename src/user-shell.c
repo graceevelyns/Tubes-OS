@@ -6,7 +6,7 @@
                                          // and syscall numbers (or define syscall numbers separately)
 #include "header/driver/keyboard.h"      // For KEYBOARD_BUFFER_SIZE
 
-#define BLOCK_COUNT 16
+#define BLOCK_COUNT 40
 
 // Syscall function (as defined in the original user-shell.c)
 void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx) {
@@ -70,7 +70,7 @@ void shell_putchar(char c) {
 int main(void) {
     init_cwd(EXT2_ROOT_INO);
 
-    struct BlockBuffer      bl[2]   = {0};
+    struct BlockBuffer      bl[BLOCK_COUNT]   = {0};
     struct EXT2DriverRequest request = {
         .buf                   = &bl,
         .name                  = "shell",
@@ -78,10 +78,25 @@ int main(void) {
         .buffer_size           = BLOCK_SIZE * BLOCK_COUNT,
         .name_len = 5,
     };
-    int32_t retcode;
-    syscall(0, (uint32_t) &request, (uint32_t) &retcode, 0);
-    if (retcode == 2)
-        shell_putstring("owo\n");
+    int8_t retcode;
+    syscall(SYSCALL_READ_FILE, (uint32_t) &request, (uint32_t) &retcode, 0);
+    if (retcode != 0) {
+        // shell_putstring("owo\n");
+        shell_putstring("error: ");
+        if (retcode == 1) {
+            shell_putstring("not a file");
+        } else if (retcode == 2) {
+            shell_putstring("not enough buffer");
+        } else if (retcode == 3) {
+            shell_putstring("not found");
+        } else if (retcode == 4) {
+            shell_putstring("parent folder invalid");
+        } else if (retcode == -1) {
+            shell_putstring("unknown");
+        }
+        shell_putstring("\n");
+        return -1;
+    }
 
     syscall(SYSCALL_KEYBOARD_ACTIVATE, 0, 0, 0);
     shell_putstring("Welcome to the User Shell!\n");
