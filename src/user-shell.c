@@ -81,11 +81,10 @@ int main(void) {
     int32_t retcode;
     syscall(0, (uint32_t) &request, (uint32_t) &retcode, 0);
     if (retcode == 2)
-        syscall(6, (uint32_t) "owo\n", 4, 0xF);
+        shell_putstring("owo\n");
 
     syscall(SYSCALL_KEYBOARD_ACTIVATE, 0, 0, 0);
     shell_putstring("Welcome to the User Shell!\n");
-    syscall(SYSCALL_PUTS, (uint32_t)0x698b, 28, DEFAULT_COLOR_ATTR);
 
     int token_count;
     while (true) {
