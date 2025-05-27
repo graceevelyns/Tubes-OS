@@ -488,7 +488,29 @@ int8_t read(struct EXT2DriverRequest request) {
             }
             
             uint32_t blocks_to_read = (file_inode.i_size + BLOCK_SIZE - 1) / BLOCK_SIZE;
-            read_blocks(request.buf, file_inode.i_block[0], blocks_to_read);
+            uint32_t blocks_read = 0;
+            
+            // Read direct blocks (i_block[0] to i_block[11])
+            for (uint32_t i = 0; i < 12 && blocks_read < blocks_to_read; i++) {
+                if (file_inode.i_block[i] != 0) {
+                    read_blocks((uint8_t *)request.buf + blocks_read * BLOCK_SIZE, file_inode.i_block[i], 1);
+                    blocks_read++;
+                }
+            }
+            
+            // Read indirect blocks (i_block[12])
+            if (blocks_read < blocks_to_read && file_inode.i_block[12] != 0) {
+                uint32_t indirect[BLOCK_SIZE/sizeof(uint32_t)];
+                read_blocks(indirect, file_inode.i_block[12], 1);
+                
+                for (uint32_t i = 0; i < BLOCK_SIZE/sizeof(uint32_t) && blocks_read < blocks_to_read; i++) {
+                    if (indirect[i] != 0) {
+                        read_blocks((uint8_t *)request.buf + blocks_read * BLOCK_SIZE, indirect[i], 1);
+                        blocks_read++;
+                    }
+                }
+            }
+            
             return 0; // Success
         }
         entry = get_next_directory_entry(entry);

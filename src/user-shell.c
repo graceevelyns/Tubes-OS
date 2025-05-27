@@ -90,7 +90,6 @@ int main(void) {
 
     syscall(SYSCALL_KEYBOARD_ACTIVATE, 0, 0, 0);
     shell_putstring("Welcome to the User Shell!\n");
-    syscall(SYSCALL_PUTS, (uint32_t)0x698b, 28, DEFAULT_COLOR_ATTR);
 
     int token_count;
     while (true) {
