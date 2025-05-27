@@ -303,7 +303,7 @@ void cmd_cd(const char *path) {
 
     // Update current working directory based on the path
     if (strcmp(path, ".", 2) == 0 && strlen(path) == 1) {
-        // Stay in current directory - no change needed
+        // Stay in current directory
         return;
     } else if (strcmp(path, "..", 3) == 0 && strlen(path) == 2) {
         // Go to parent directory
@@ -417,50 +417,54 @@ void cmd_mkdir(const char *dirname) {
 }
 
 void cmd_cat(const char *path_str) {
-    uint32_t file_inode_num; 
-    bool is_target_dir;      
-    char file_name_component[FILENAME_MAX]; 
-    char parent_path_component[PATH_MAX];   
-    uint32_t parent_inode_for_read;       
-    bool parent_is_dir_for_read;
-
-    if (!get_inode_from_path(path_str, cwd_state.current_inode, &file_inode_num, &is_target_dir, file_name_component)) {
-        _shell_console_putstring("cat: '"); _shell_console_putstring(path_str); _shell_console_putstring("': No such file or directory\n");
+    if (!path_str || strlen(path_str) == 0) {
+        _shell_console_putstring("cat: Invalid Argument\n");
+        _shell_console_putstring("cat: cat <file_name>\n");
         return;
     }
 
-    if (is_target_dir) {
-        _shell_console_putstring("cat: '"); _shell_console_putstring(path_str); _shell_console_putstring("': Is a directory\n");
-        return;
-    }
-    
-    if (!parse_path_basename(path_str, parent_path_component, file_name_component)) { 
-        _shell_console_putstring("cat: Error parsing path.\n"); return; 
-    }
-    if (!get_inode_from_path(parent_path_component, cwd_state.current_inode, &parent_inode_for_read, &parent_is_dir_for_read, NULL) || !parent_is_dir_for_read) {
-         _shell_console_putstring("cat: Parent dari '"); _shell_console_putstring(file_name_component); _shell_console_putstring("' tidak valid.\n");
-        return;
-    }
-    
-    struct EXT2DriverRequest read_req;
-    read_req.parent_inode = parent_inode_for_read;
-    read_req.name = file_name_component; 
-    read_req.name_len = strlen(file_name_component);
-    read_req.buf = fs_op_buffer; 
-    read_req.buffer_size = sizeof(fs_op_buffer); 
+    uint32_t arg_len = strlen(path_str);
+    char entry_name[256];
+    memcpy(entry_name, path_str, arg_len);
+    entry_name[arg_len] = '\0';
 
-    int8_t read_status;
-    syscall(SYSCALL_READ_FILE, (uint32_t)&read_req, (uint32_t)&read_status, 0);
+    struct EXT2DriverRequest request = {
+        .buf = fs_op_buffer,
+        .buffer_size = sizeof(fs_op_buffer),
+        .name = entry_name,
+        .name_len = arg_len,
+        .parent_inode = cwd_state.current_inode,
+        .is_directory = false,
+    };
 
-    if (read_status == 0) {
-        uint32_t bytes_read = read_req.buffer_size; 
-        char* content_ptr = (char*)read_req.buf;
-        for (uint32_t i = 0; i < bytes_read; ++i) {
-            _shell_console_putchar(content_ptr[i]);
-        }
+    int8_t retcode;
+    syscall(SYSCALL_READ_FILE, (uint32_t)&request, (uint32_t)&retcode, 0);
+
+    if (retcode == 0) {
+        char* content_ptr = (char*)fs_op_buffer;
+        
+        // Null-terminate the buffer to ensure safe string operations
+        fs_op_buffer[sizeof(fs_op_buffer) - 1] = '\0';
+        
+        // Print the content as a string
+        _shell_console_putstring(content_ptr);
+        _shell_console_putchar('\n');
+    } else if (retcode == 1) {
+        _shell_console_putstring("cat: ");
+        _shell_console_putstring(path_str);
+        _shell_console_putstring(": is an invalid file type\n");
+    } else if (retcode == 2) {
+        _shell_console_putstring("cat: ");
+        _shell_console_putstring(path_str);
+        _shell_console_putstring(": file size too large\n");
+    } else if (retcode == 3 || retcode == 4) {
+        _shell_console_putstring("cat: ");
+        _shell_console_putstring(path_str);
+        _shell_console_putstring(": file not found\n");
     } else {
-        _shell_console_putstring("cat: '"); _shell_console_putstring(path_str); 
-        _shell_console_putstring("': Error reading file. Code: "); _shell_console_putchar(read_status+'0'); _shell_console_putchar('\n');
+        _shell_console_putstring("cat: ");
+        _shell_console_putstring(path_str);
+        _shell_console_putstring(": unknown error\n");
     }
 }
 
