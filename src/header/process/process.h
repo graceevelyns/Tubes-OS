@@ -5,9 +5,9 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#include "header/interrupt/interrupt.h"
-#include "header/memory/paging.h"
-#include "header/filesystem/ext2.h"
+#include "../interrupt/interrupt.h"
+#include "../memory/paging.h"
+#include "../filesystem/ext2.h"
 
 #define PROCESS_NAME_LENGTH_MAX          32
 #define PROCESS_PAGE_FRAME_COUNT_MAX     8

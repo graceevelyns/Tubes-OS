@@ -174,7 +174,7 @@ struct PageDirectory* paging_create_new_page_directory(void);
  * @param page_dir Pointer to page directory virtual address
  * @return         True if free operation success 
  */
-void paging_free_page_directory(struct PageDirectory *page_dir);
+bool paging_free_page_directory(struct PageDirectory *page_dir);
 
 /**
  * Get currently active page directory virtual address from CR3 register
