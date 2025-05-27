@@ -121,24 +121,6 @@ int main(int argc, char *argv[]) {
     else
         puts("Error: Unknown error");
 
-    struct EXT2DriverRequest req_file_root;
-    req_file_root.parent_inode = 2; 
-    req_file_root.is_directory = false;
-    req_file_root.name = "readme.txt";
-    req_file_root.name_len = strlen(req_file_root.name); 
-    char file_content_readme[] = "Ini adalah isi dari readme.txt";
-    req_file_root.buffer_size = strlen(file_content_readme); 
-    req_file_root.buf = file_content_readme;
-    int8_t status_file_root = write(&req_file_root);
-    if (status_file_root == 0)
-        puts("Write success");
-    else if (status_file_root == 1)
-        puts("Error: File/folder name already exist");
-    else if (status_file_root == 2)
-        puts("Error: Invalid parent node index");
-    else
-        puts("Error: Unknown error");
-
     // Write image in memory into original, overwrite them
     fptr = fopen(argv[3], "w");
     fwrite(image_storage, 4 * 1024 * 1024, 1, fptr);

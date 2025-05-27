@@ -96,3 +96,15 @@ user-shell:
 insert-shell: inserter user-shell
 	@echo Inserting shell into root directory...
 	@cd $(OUTPUT_FOLDER); ./inserter shell 2 $(DISK_NAME).bin
+
+insert-badapple: inserter
+	@echo Inserting badapple into root directory...
+	@cp other/badapple $(OUTPUT_FOLDER)/badapple
+	@cd $(OUTPUT_FOLDER); ./inserter badapple 2 $(DISK_NAME).bin
+	@rm $(OUTPUT_FOLDER)/badapple
+
+insert-hello: inserter
+	@echo Inserting hello.txt into root directory...
+	@cp other/hello.txt $(OUTPUT_FOLDER)/hello.txt
+	@cd $(OUTPUT_FOLDER); ./inserter hello.txt 2 $(DISK_NAME).bin
+	@rm $(OUTPUT_FOLDER)/hello.txt
