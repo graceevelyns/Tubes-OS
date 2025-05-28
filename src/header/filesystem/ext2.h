@@ -325,9 +325,10 @@ int8_t read_directory(struct EXT2DriverRequest *prequest);
 /**
  * @brief EXT2 read, read a file from file system
  * @param request All attribute will be used except is_dir for read, buffer_size will limit reading count
+ * @param bytes_actually_read_output pointer to uint32_t to store the number of bytes actually read
  * @return Error code: 0 success - 1 not a file - 2 not enough buffer - 3 not found - 4 parent folder invalid - -1 unknown
  */
-int8_t read(struct EXT2DriverRequest request);
+int8_t read(struct EXT2DriverRequest *request, uint32_t *bytes_actually_read_output);
 
 /**
  * @brief EXT2 write, write a file or a folder to file system

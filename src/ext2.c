@@ -457,9 +457,11 @@ int8_t read_directory(struct EXT2DriverRequest *request) {
     return 2; // Error: entry not found
 }
 
-int8_t read(struct EXT2DriverRequest request) {
+int8_t read(struct EXT2DriverRequest *request, uint32_t *bytes_actually_read_output) {
     struct EXT2Inode parent_inode;
-    if (read_inode(&parent_inode, request.parent_inode) != 0) {
+    *bytes_actually_read_output = 0; // Initialize to 0
+
+    if (read_inode(&parent_inode, request->parent_inode) != 0) {
         return -1; // Error: parent inode not found
     }
 
@@ -473,8 +475,8 @@ int8_t read(struct EXT2DriverRequest request) {
     struct EXT2DirectoryEntry *entry = (struct EXT2DirectoryEntry *)dir_buffer;
     while ((uint8_t *)entry < dir_buffer + BLOCK_SIZE) {
         if (entry->inode != 0 && 
-            entry->name_len == request.name_len &&
-            memcmp(get_entry_name(entry), request.name, request.name_len) == 0) {
+            entry->name_len == request->name_len &&
+            memcmp(get_entry_name(entry), request->name, request->name_len) == 0) {
             
             struct EXT2Inode file_inode;
             read_inode(&file_inode, entry->inode);
@@ -483,7 +485,7 @@ int8_t read(struct EXT2DriverRequest request) {
                 return 1; // Error: not a regular file
             }
             
-            if (file_inode.i_size > request.buffer_size) {
+            if (file_inode.i_size > request->buffer_size) {
                 return 2; // Error: buffer size too small
             }
             
@@ -493,7 +495,7 @@ int8_t read(struct EXT2DriverRequest request) {
             // Read direct blocks (i_block[0] to i_block[11])
             for (uint32_t i = 0; i < 12 && blocks_read < blocks_to_read; i++) {
                 if (file_inode.i_block[i] != 0) {
-                    read_blocks((uint8_t *)request.buf + blocks_read * BLOCK_SIZE, file_inode.i_block[i], 1);
+                    read_blocks((uint8_t *)request->buf + blocks_read * BLOCK_SIZE, file_inode.i_block[i], 1);
                     blocks_read++;
                 }
             }
@@ -505,7 +507,7 @@ int8_t read(struct EXT2DriverRequest request) {
                 
                 for (uint32_t i = 0; i < BLOCK_SIZE/sizeof(uint32_t) && blocks_read < blocks_to_read; i++) {
                     if (indirect[i] != 0) {
-                        read_blocks((uint8_t *)request.buf + blocks_read * BLOCK_SIZE, indirect[i], 1);
+                        read_blocks((uint8_t *)request->buf + blocks_read * BLOCK_SIZE, indirect[i], 1);
                         blocks_read++;
                     }
                 }
@@ -523,7 +525,7 @@ int8_t read(struct EXT2DriverRequest request) {
                         
                         for (uint32_t j = 0; j < BLOCK_SIZE/sizeof(uint32_t) && blocks_read < blocks_to_read; j++) {
                             if (indirect[j] != 0) {
-                                read_blocks((uint8_t *)request.buf + blocks_read * BLOCK_SIZE, indirect[j], 1);
+                                read_blocks((uint8_t *)request->buf + blocks_read * BLOCK_SIZE, indirect[j], 1);
                                 blocks_read++;
                             }
                         }
@@ -548,7 +550,7 @@ int8_t read(struct EXT2DriverRequest request) {
                                 
                                 for (uint32_t k = 0; k < BLOCK_SIZE/sizeof(uint32_t) && blocks_read < blocks_to_read; k++) {
                                     if (indirect[k] != 0) {
-                                        read_blocks((uint8_t *)request.buf + blocks_read * BLOCK_SIZE, indirect[k], 1);
+                                        read_blocks((uint8_t *)request->buf + blocks_read * BLOCK_SIZE, indirect[k], 1);
                                         blocks_read++;
                                     }
                                 }
@@ -558,6 +560,8 @@ int8_t read(struct EXT2DriverRequest request) {
                 }
             }
             
+            *bytes_actually_read_output = file_inode.i_size; 
+
             return 0; // Success
         }
         entry = get_next_directory_entry(entry);

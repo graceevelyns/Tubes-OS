@@ -63,9 +63,18 @@ void set_tss_kernel_current_stack(void) {
 void syscall(struct InterruptFrame frame) {
     switch (frame.cpu.general.eax) {
         case SYSCALL_READ_FILE:
-            *((int8_t*) frame.cpu.general.ecx) = read(
-                *(struct EXT2DriverRequest*) frame.cpu.general.ebx
-            );
+            {
+                uint32_t kernel_actual_size_read = 0;
+                *((int8_t*) frame.cpu.general.ecx) = read(
+                    (struct EXT2DriverRequest*) frame.cpu.general.ebx,
+                    &kernel_actual_size_read
+                );
+                if (*((int8_t*) frame.cpu.general.ecx) == 0) {
+                    *((uint32_t*) frame.cpu.general.edx) = kernel_actual_size_read;
+                } else {
+                    *((uint32_t*) frame.cpu.general.edx) = 0;
+                }
+            }
             break;
         case SYSCALL_READ_DIRECTORY:
             *((int8_t*) frame.cpu.general.ecx) = read_directory(

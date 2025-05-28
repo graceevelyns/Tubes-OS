@@ -32,9 +32,10 @@ void kernel_setup(void) {
         .parent_inode                 = 2,
         .buffer_size           = 0x100000,
         .name_len              = 5,
+        .is_directory          = false,
     };
-    uint8_t retcode;
-    retcode = read(request);
+    uint32_t bytes_read_in_kernel_setup = 0;
+    int8_t retcode = read(&request, &bytes_read_in_kernel_setup);
     if (retcode == 0) {
         console_putstring("Shell loaded successfully.\n");
     } else if (retcode == 1) {
@@ -45,7 +46,7 @@ void kernel_setup(void) {
         console_putstring("Error: Shell not found.\n");
     } else if (retcode == 4) {
         console_putstring("Error: Parent folder is invalid.\n");
-    } else if (retcode == 0xFF) {
+    } else if (retcode == -1) {
         console_putstring("Unknown error occurred while loading shell.\n");
     } else {
         console_putstring("Unexpected error.\n");
