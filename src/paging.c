@@ -11,6 +11,7 @@ __attribute__((aligned(0x1000))) struct PageDirectory _paging_kernel_page_direct
             .flag.present_bit       = 1,
             .flag.write_bit         = 1,
             .flag.use_pagesize_4_mb = 1,
+            // .flag.user_supervisor_bit = 1,
             .lower_address          = 0,
         },
         [0x300] = {
@@ -29,21 +30,6 @@ static struct PageManagerState page_manager_state = {
     },
     .free_page_frame_count = PAGE_FRAME_MAX_COUNT - 1
 };
-
-void initialize_paging(void) {
-    void* kernel_page_dir_physical_addr = (void*)&_paging_kernel_page_directory;
-    asm volatile("mov %0, %%cr3" : : "r"(kernel_page_dir_physical_addr)); // untuk memberitahu CPU page directory yang digunakan
-    // untuk mengaktifkan fitur halaman 4 MB
-    uint32_t cr4;
-    asm volatile("mov %%cr4, %0" : "=r"(cr4));
-    cr4 |= 0x00000010;
-    asm volatile("mov %0, %%cr4" : : "r"(cr4));
-    // untuk mengaktifkan paging
-    uint32_t cr0;
-    asm volatile("mov %%cr0, %0" : "=r"(cr0));
-    cr0 |= 0x80000001;
-    asm volatile("mov %0, %%cr0" : : "r"(cr0));
-}
 
 void update_page_directory_entry(
     struct PageDirectory *page_dir,
@@ -114,20 +100,13 @@ bool paging_free_user_page_frame(struct PageDirectory *page_dir, void *virtual_a
      */
     uint32_t page_index = ((uint32_t) virtual_addr >> 22) & 0x3FF;
     struct PageDirectoryEntry *entry = &page_dir->table[page_index];
-    if (entry->flag.present_bit)
-    {
-        // getting physical address
-
-        // index frame
+    if (entry->flag.present_bit) {
         uint32_t frame_index = ((uint32_t)entry->higher_address) << 10 | entry->lower_address;
 
-        // if index valid
-        if (frame_index < PAGE_FRAME_MAX_COUNT)
-        {
+        if (frame_index < PAGE_FRAME_MAX_COUNT) {
             page_manager_state.page_frame_map[frame_index] = false;
             page_manager_state.free_page_frame_count++;
 
-            // deallocat entry
             entry->flag.present_bit = 0;
             entry->flag.user_supervisor_bit = 0;
             entry->flag.write_bit = 0;

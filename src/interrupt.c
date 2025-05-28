@@ -3,7 +3,7 @@
 #include "header/cpu/portio.h"
 #include "header/driver/keyboard.h"
 #include "header/filesystem/ext2.h"
-#include "header/text/framebuffer.h"
+#include "header/console/console.h"
 
 void io_wait(void) {
     out(0x80, 0);
@@ -37,14 +37,6 @@ void pic_remap(void) {
     // Disable all interrupts
     out(PIC1_DATA, PIC_DISABLE_ALL_MASK);
     out(PIC2_DATA, PIC_DISABLE_ALL_MASK);
-}
-
-void main_interrupt_handler(struct InterruptFrame frame) {
-    switch (frame.int_number) {
-        case (PIC1_OFFSET + IRQ_KEYBOARD):
-            keyboard_isr();
-            break;
-    }
 }
 
 void activate_keyboard_interrupt(void) {
@@ -90,17 +82,13 @@ void syscall(struct InterruptFrame frame) {
             );
             break;
         case 4:
-            get_keyboard_buffer((char*) frame.cpu.general.ebx, frame.cpu.general.ecx);
+            *((bool*)frame.cpu.general.edx) = get_keyboard_buffer((char*) frame.cpu.general.ebx, frame.cpu.general.ecx);
             break;
         case 5:
-            puts_char(frame.cpu.general.ebx, frame.cpu.general.ecx);
+            console_putchar((char)frame.cpu.general.ebx);
             break;
         case 6:
-            puts(
-                (char*) frame.cpu.general.ebx, 
-                frame.cpu.general.ecx, 
-                frame.cpu.general.edx
-            );
+            console_putstring((const char*)(frame.cpu.general.ebx));
             break;
         case 7: 
             keyboard_state_activate();
@@ -118,4 +106,14 @@ void activate_timer_interrupt(void) {
 
     // Activate the interrupt
     out(PIC1_DATA, in(PIC1_DATA) & ~(1 << IRQ_TIMER));
+
+void main_interrupt_handler(struct InterruptFrame frame) {
+    switch (frame.int_number) {
+        case (PIC1_OFFSET + IRQ_KEYBOARD):
+            keyboard_isr();
+            break;
+        case (0x30): // System call interrupt
+            syscall(frame);
+            break;
+    }
 }

@@ -1,96 +1,124 @@
 #include <stdint.h>
 #include "header/cpu/gdt.h"
 #include "header/kernel-entrypoint.h"
-#include <stdbool.h>
 #include "header/driver/vga.h"
 #include "header/console/console.h"
 #include "header/interrupt/idt.h"
+#include "header/interrupt/interrupt.h"
 #include "header/driver/keyboard.h"
-#include "header/driver/disk.h"
 #include "header/filesystem/ext2.h"
-#include "header/stdlib/string.h"
-#include "header/command/command.h"
-#include "header/process/process.h"
-#include "header/scheduler/scheduler.h"
-#include "header/scheduler/pcb.h"
+// #include "header/stdlib/string.h"
+// #include "header/command/command.h"
+// #include "header/process/process.h"
+// #include "header/scheduler/scheduler.h"
+// #include "header/scheduler/pcb.h"
 
-struct BlockBuffer block_buffer;
-#define MAX_INPUT_TOKENS 10
-#define MAX_TOKEN_LENGTH 128
+// struct BlockBuffer block_buffer;
+// #define MAX_INPUT_TOKENS 10
+// #define MAX_TOKEN_LENGTH 128
 
-// static char kernel_main_input_buffer[KEYBOARD_BUFFER_SIZE];
-// static char *kernel_main_tokens[MAX_INPUT_TOKENS];
+// // static char kernel_main_input_buffer[KEYBOARD_BUFFER_SIZE];
+// // static char *kernel_main_tokens[MAX_INPUT_TOKENS];
 
-int parse_input(char *input, char *tokens[], int max_tokens) {
-    int count = 0;
-    bool in_token = false;
+// int parse_input(char *input, char *tokens[], int max_tokens) {
+//     int count = 0;
+//     bool in_token = false;
 
-    while (*input != '\0' && count < max_tokens) {
-        if (*input == ' ' || *input == '\t' || *input == '\n' || *input == '\r') {
-            if (in_token) {
-                *input = '\0';
-                in_token = false;
-            }
-        } else {
-            if (!in_token) {
-                tokens[count++] = input;
-                in_token = true;
-            }
-        }
-        input++;
-    }
-
-    return count;
-}
-
-// void kernel_setup(void) {
-//     load_gdt(&_gdt_gdtr);
-//     pic_remap();
-//     initialize_idt();
-//     activate_keyboard_interrupt();
-    
-//     vga_set();
-//     vga_set_palette_color();
-//     console_init();
-    
-//     initialize_filesystem_ext2();
-//     init_cwd(1);
-
-//     console_putstring("Welcome to the keOShanyalahmitOS\n");
-
-//     hello_world();
-    
-//     keyboard_state_activate();
-//     int token_count;
-    
-//     console_putstring("\n/>");
-    
-//     while (true) {
-//         if (get_keyboard_buffer(kernel_main_input_buffer, KEYBOARD_BUFFER_SIZE)) {
-//             // Hapus newline di akhir input_buffer jika ada (dari Enter)
-//             int len = strlen(kernel_main_input_buffer);
-//             if (len > 0 && (kernel_main_input_buffer[len-1] == '\n' || kernel_main_input_buffer[len-1] == '\r')) {
-//                 kernel_main_input_buffer[len-1] = '\0';
-//                  if (len > 1 && (kernel_main_input_buffer[len-2] == '\r' || kernel_main_input_buffer[len-2] == '\n')) { // Handle CRLF
-//                     kernel_main_input_buffer[len-2] = '\0';
-//                 }
+//     while (*input != '\0' && count < max_tokens) {
+//         if (*input == ' ' || *input == '\t' || *input == '\n' || *input == '\r') {
+//             if (in_token) {
+//                 *input = '\0';
+//                 in_token = false;
 //             }
+//         } else {
+//             if (!in_token) {
+//                 tokens[count++] = input;
+//                 in_token = true;
+//             }
+//         }
+//         input++;
+//     }
+
+//     return count;
+// }
+
+// // void kernel_setup(void) {
+// //     load_gdt(&_gdt_gdtr);
+// //     pic_remap();
+// //     initialize_idt();
+// //     activate_keyboard_interrupt();
+    
+// //     vga_set();
+// //     vga_set_palette_color();
+// //     console_init();
+    
+// //     initialize_filesystem_ext2();
+// //     init_cwd(1);
+
+// //     console_putstring("Welcome to the keOShanyalahmitOS\n");
+
+// //     hello_world();
+    
+// //     keyboard_state_activate();
+// //     int token_count;
+    
+// //     console_putstring("\n/>");
+    
+// //     while (true) {
+// //         if (get_keyboard_buffer(kernel_main_input_buffer, KEYBOARD_BUFFER_SIZE)) {
+// //             // Hapus newline di akhir input_buffer jika ada (dari Enter)
+// //             int len = strlen(kernel_main_input_buffer);
+// //             if (len > 0 && (kernel_main_input_buffer[len-1] == '\n' || kernel_main_input_buffer[len-1] == '\r')) {
+// //                 kernel_main_input_buffer[len-1] = '\0';
+// //                  if (len > 1 && (kernel_main_input_buffer[len-2] == '\r' || kernel_main_input_buffer[len-2] == '\n')) { // Handle CRLF
+// //                     kernel_main_input_buffer[len-2] = '\0';
+// //                 }
+// //             }
             
-//             if (strlen(kernel_main_input_buffer) == 0) { // Input kosong, tampilkan prompt lagi
-//                 console_putstring(cwd_state.current_path);
-//                 console_putstring(">");
-//                 continue;
-//             }
+// //             if (strlen(kernel_main_input_buffer) == 0) { // Input kosong, tampilkan prompt lagi
+// //                 console_putstring(cwd_state.current_path);
+// //                 console_putstring(">");
+// //                 continue;
+// //             }
 
-//             token_count = parse_input(kernel_main_input_buffer, kernel_main_tokens, MAX_INPUT_TOKENS);
+// //             token_count = parse_input(kernel_main_input_buffer, kernel_main_tokens, MAX_INPUT_TOKENS);
 
-//             if (token_count > 0) {
-//                 const char *command = kernel_main_tokens[0];
-//                 // console_putstring("Command: ["); console_putstring(command); console_putstring("]\n");
-//                 // for(int i=1; i < token_count; i++) {
-//                 //    console_putstring("Arg"); console_putchar(i+'0'); console_putstring(": ["); console_putstring(kernel_main_tokens[i]); console_putstring("]\n");
-//                 // }
+// //             if (token_count > 0) {
+// //                 const char *command = kernel_main_tokens[0];
+// //                 // console_putstring("Command: ["); console_putstring(command); console_putstring("]\n");
+// //                 // for(int i=1; i < token_count; i++) {
+// //                 //    console_putstring("Arg"); console_putchar(i+'0'); console_putstring(": ["); console_putstring(kernel_main_tokens[i]); console_putstring("]\n");
+// //                 // }
+#include "header/memory/paging.h"
+#include <stdbool.h>
 
+void kernel_setup(void) {
+    load_gdt(&_gdt_gdtr);
+    pic_remap();
+    initialize_idt();
+    activate_keyboard_interrupt();
+
+    vga_set();
+    vga_set_palette_color();
+    console_init();
+
+    initialize_filesystem_ext2();
+    gdt_install_tss();
+    set_tss_register();
+
+    paging_allocate_user_page_frame(&_paging_kernel_page_directory, (uint8_t*) 0);
+
+    struct EXT2DriverRequest request = {
+        .buf                   = (uint8_t*) 0,
+        .name                  = "shell",
+        .parent_inode                 = 2,
+        .buffer_size           = 0x100000,
+        .name_len              = 5,
+    };
+    read(request);
+
+    set_tss_kernel_current_stack();
+    kernel_execute_user_program((uint8_t*) 0);
 
 //                 if (strcmp(command, "cd", strlen("cd")) == 0 && strlen(command) == strlen("cd")) {
 //                     if (token_count > 1) {
@@ -169,3 +197,5 @@ int parse_input(char *input, char *tokens[], int max_tokens) {
 //         // __asm__("hlt"); 
 //     }
 // }
+    while (true);
+}

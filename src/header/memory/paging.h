@@ -5,7 +5,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#ifndef KERNEL_VIRTUAL_ADDRESS_BASE // Definisi ada di sini
+// buat testing
+#ifndef KERNEL_VIRTUAL_ADDRESS_BASE
 #define KERNEL_VIRTUAL_ADDRESS_BASE 0xC0000000
 #endif
 
@@ -83,8 +84,8 @@ struct PageDirectoryEntry {
  * @param table Fixed-width array of PageDirectoryEntry with size PAGE_ENTRY_COUNT
  */
 struct PageDirectory {
-    struct PageDirectoryEntry table[PAGE_ENTRY_COUNT];
-} __attribute__((packed)) __attribute__((aligned(0x1000)));
+    struct PageDirectoryEntry table[PAGE_ENTRY_COUNT] __attribute__((aligned(0x1000)));
+} __attribute__((packed));
 
 /**
  * Containing page manager states.
@@ -96,12 +97,6 @@ struct PageManagerState {
     bool     page_frame_map[PAGE_FRAME_MAX_COUNT];
     uint32_t free_page_frame_count;
 } __attribute__((packed));
-
-/**
- * Initialize paging system.
- * This function should set up the kernel's page directory and enable paging.
- */
-void initialize_paging(void);
 
 /**
  * Edit page directory with respective parameter
@@ -124,6 +119,10 @@ void update_page_directory_entry(
  * @param virtual_addr Virtual address to flush
  */
 void flush_single_tlb(void *virtual_addr);
+
+
+
+
 
 /* --- Memory Management --- */
 /**
@@ -182,7 +181,7 @@ bool paging_free_page_directory(struct PageDirectory *page_dir);
  * @note   Assuming page directories lives in kernel memory
  * @return Page directory virtual address currently active (CR3)
  */
-void* paging_get_current_page_directory_physical_addr(void);
+struct PageDirectory* paging_get_current_page_directory_addr(void);
 
 /**
  * Change active page directory (indirectly trigger TLB flush for all non-global entry)

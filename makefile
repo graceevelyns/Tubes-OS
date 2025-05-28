@@ -28,6 +28,7 @@ clean:
 	rm -rf bin/*.o bin/*.iso $(OUTPUT_FOLDER)/kernel
 disk:
 	@qemu-img create -f raw $(OUTPUT_FOLDER)/$(DISK_NAME).bin 4M
+	@echo Creating empty disk image...
 
 
 kernel:
@@ -84,12 +85,29 @@ inserter:
 user-shell:
 	@$(ASM) $(AFLAGS) $(SOURCE_FOLDER)/user/crt0.s -o crt0.o
 	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/user-shell.c -o user-shell.o
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/stdlib/string.c -o string.o
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command.c -o command.o 
 	@$(LIN) -T $(SOURCE_FOLDER)/user/user-linker.ld -melf_i386 --oformat=binary \
-		crt0.o user-shell.o -o $(OUTPUT_FOLDER)/shell
+		crt0.o user-shell.o string.o command.o -o $(OUTPUT_FOLDER)/shell
 	@echo Linking object shell object files and generate flat binary...
+	@$(LIN) -T $(SOURCE_FOLDER)/user/user-linker.ld -melf_i386 --oformat=elf32-i386 \
+		crt0.o user-shell.o string.o command.o -o $(OUTPUT_FOLDER)/shell_elf
+	@echo Linking object shell object files and generate ELF32 for debugging...
 	@size --target=binary $(OUTPUT_FOLDER)/shell
 	@rm -f *.o
 
 insert-shell: inserter user-shell
 	@echo Inserting shell into root directory...
 	@cd $(OUTPUT_FOLDER); ./inserter shell 2 $(DISK_NAME).bin
+
+insert-badapple: inserter
+	@echo Inserting badapple into root directory...
+	@cp other/badapple $(OUTPUT_FOLDER)/badapple
+	@cd $(OUTPUT_FOLDER); ./inserter badapple 2 $(DISK_NAME).bin
+	@rm $(OUTPUT_FOLDER)/badapple
+
+insert-hello: inserter
+	@echo Inserting hello.txt into root directory...
+	@cp other/hello.txt $(OUTPUT_FOLDER)/hello.txt
+	@cd $(OUTPUT_FOLDER); ./inserter hello.txt 2 $(DISK_NAME).bin
+	@rm $(OUTPUT_FOLDER)/hello.txt
