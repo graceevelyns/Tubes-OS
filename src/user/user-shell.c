@@ -3,6 +3,21 @@
 // Buffer for keyboard input
 static char shell_input_buffer[KEYBOARD_BUFFER_SIZE];
 static char *shell_tokens[MAX_INPUT_TOKENS];
+static char* available_commands[] = {
+    "cd",
+    "hello",
+    "ls",
+    "mkdir",
+    "cat",
+    "cp",
+    "rm",
+    "mv",
+    "find",
+    "clear",
+    "cls",
+    "badapple",
+    "help"
+};
 
 // Syscall function (as defined in the original user-shell.c)
 void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx) {
@@ -40,12 +55,56 @@ void shell_putstring(const char *str) {
     syscall(SYSCALL_PUTS, (uint32_t)str, strlen(str), DEFAULT_COLOR_ATTR);
 }
 
+void shell_putstring_colored(const char *str, uint8_t fg, uint8_t bg) {
+    syscall(SYSCALL_SET_COLOR, (uint32_t)fg, (uint32_t)bg, 0);
+    syscall(SYSCALL_PUTS, (uint32_t)str, strlen(str), 0);
+    syscall(SYSCALL_SET_COLOR, DEFAULT_FG_COLOR, DEFAULT_BG_COLOR, 0);
+}
+
 void shell_putchar(char c) {
     syscall(SYSCALL_PUTS_CHAR, (uint32_t)c, DEFAULT_COLOR_ATTR, 0);
 }
 
+void shell_putchar_colored(char c, uint8_t fg, uint8_t bg) {
+    syscall(SYSCALL_SET_COLOR, (uint32_t)fg, (uint32_t)bg, 0);
+    syscall(SYSCALL_PUTS_CHAR, (uint32_t)c, 0, 0);
+    syscall(SYSCALL_SET_COLOR, DEFAULT_FG_COLOR, DEFAULT_BG_COLOR, 0);
+}
+
+void shell_putint(int num) {
+    char buffer[12]; // Enough for 32-bit int
+    int len = 0;
+    if (num < 0) {
+        shell_putchar('-');
+        num = -num;
+    }
+    do {
+        buffer[len++] = (num % 10) + '0';
+        num /= 10;
+    } while (num > 0);
+    
+    for (int i = len - 1; i >= 0; i--) {
+        shell_putchar(buffer[i]);
+    }
+}
+
+void shell_putint_colored(int num, uint8_t fg, uint8_t bg) {
+    syscall(SYSCALL_SET_COLOR, (uint32_t)fg, (uint32_t)bg, 0);
+    shell_putint(num);
+    syscall(SYSCALL_SET_COLOR, DEFAULT_FG_COLOR, DEFAULT_BG_COLOR, 0);
+}
+
 void shell_clear_screen() {
     syscall(SYSCALL_CLEAR_SCREEN, 0, 0, 0);
+}
+
+void shell_help() {
+    shell_putstring("Available commands:\n");
+    for (uint32_t i = 0; i < sizeof(available_commands) / sizeof(available_commands[0]); i++) {
+        shell_putstring(" - ");
+        shell_putstring(available_commands[i]);
+        shell_putchar('\n');
+    }
 }
 
 
@@ -81,13 +140,23 @@ int main(void) {
     }
 
     syscall(SYSCALL_KEYBOARD_ACTIVATE, 0, 0, 0);
-    shell_putstring("Welcome to the User Shell!\n");
+    // shell_putstring("Welcome to the User Shell!\n");
+
+    // for (int i = 0; i < 256; i++) {
+    //     shell_putint_colored(i, i, COLOR_WHITE);
+    //     shell_putchar(' ');
+    //     if ((i + 1) % 16 == 0) {
+    //         shell_putchar('\n');
+    //     }
+    // }
+    // shell_putchar('\n');
 
     int token_count;
     while (true) {
-        shell_putstring("user@keoshanyalahmitos:");
-        shell_putstring(cwd_state.current_path);
-        shell_putstring("$ ");
+        shell_putstring_colored("user@keoshanyalahmitos", COLOR_GREEN, COLOR_WHITE);
+        shell_putstring_colored(":", COLOR_GRAY, COLOR_WHITE);
+        shell_putstring_colored(cwd_state.current_path, COLOR_BLUE, COLOR_WHITE);
+        shell_putstring_colored("$", COLOR_GRAY, COLOR_WHITE);
 
         bool line_ready = false;
         while(!line_ready) {
@@ -167,6 +236,11 @@ int main(void) {
                 }
             } else if (strcmp(command, "badapple", strlen("badapple")) == 0 && strlen(command) == strlen("badapple")) {
                 badapple();
+            } else if (strcmp(command, "help", strlen("help")) == 0 && strlen(command) == strlen("help")) {
+                shell_help();
+            } else if (strcmp(command, "exit", strlen("exit")) == 0 && strlen(command) == strlen("exit")) {
+                shell_putstring("Exiting shell...\n");
+                return 0;
             } else {
                 shell_putstring("Perintah tidak dikenal: ");
                 shell_putstring(command);

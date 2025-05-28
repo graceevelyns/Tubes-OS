@@ -6,13 +6,14 @@
 #include "header/font/font.h"   
 
 #define CONSOLE_COLS (VGA_WIDTH / font.Width)   
-#define CONSOLE_ROWS (VGA_HEIGHT / font.Height) 
+#define CONSOLE_ROWS (VGA_HEIGHT / font.Height)
 
 // State 
 static uint8_t cursor_row = 0;
 static uint8_t cursor_col = 0;
 static uint8_t current_fg_color = 188; // default: Dark Red
-static uint8_t current_bg_color = 4; // default: Dark Red
+static uint8_t current_bg_color = 4; // default: White
+static uint8_t current_cursor_color = 188; // default: White
 
 // --- Cursor ---
 static void console_draw_cursor() {
@@ -29,7 +30,7 @@ static void console_draw_cursor() {
 
     for (uint8_t y_offset = font_height - cursor_thickness; y_offset < font_height; y_offset++) {
         for (uint8_t x_offset = 0; x_offset < font_max_width; x_offset++) {
-            vga_put_pixel(base_px + x_offset, base_py + y_offset, current_fg_color);
+            vga_put_pixel(base_px + x_offset, base_py + y_offset, current_cursor_color);
         }
     }
 }

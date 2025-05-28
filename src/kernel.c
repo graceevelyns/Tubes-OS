@@ -118,7 +118,7 @@ void kernel_setup(void) {
     uint8_t retcode;
     retcode = read(request);
     if (retcode == 0) {
-        console_putstring("Shell loaded successfully.\n");
+        // console_putstring("Shell loaded successfully.\n");
     } else if (retcode == 1) {
         console_putstring("Error: Shell is not a regular file.\n");
     } else if (retcode == 2) {

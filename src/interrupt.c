@@ -96,6 +96,14 @@ void syscall(struct InterruptFrame frame) {
         case 8:
             console_clear();
             break;
+        case 9: // set color
+            console_set_color((uint8_t) frame.cpu.general.ebx, (uint8_t) frame.cpu.general.ecx);
+            break;
+        default:
+            console_putstring("Unknown syscall: ");
+            console_putchar(frame.cpu.general.eax + '0');
+            console_putchar('\n');
+            break;
     }
 }
 
