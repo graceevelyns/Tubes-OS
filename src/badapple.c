@@ -1,5 +1,7 @@
 #include "header/other/badapple.h"
 
+uint8_t *read_buffer;
+
 void delay (uint32_t ms) {
     // Simple delay loop for demonstration purposes
     for (volatile uint32_t i = 0; i < ms * CYCLES_PER_MS; i++);
@@ -13,8 +15,9 @@ void badapple() {
 
     while (true) {
         // read the badapple file
+        memset(read_buffer, 0, FILE_SIZE); // Ensure the buffer is empty before reading
         struct EXT2DriverRequest request = {
-            .buf = NULL,
+            .buf = read_buffer,
             .name = "badapplemini",
             .parent_inode = EXT2_ROOT_INO,
             .buffer_size = FILE_SIZE,

@@ -104,6 +104,22 @@ void main_interrupt_handler(struct InterruptFrame frame) {
         case (PIC1_OFFSET + IRQ_KEYBOARD):
             keyboard_isr();
             break;
+        case (0xE):
+            // Handle page fault
+            // The error code is in frame.int_stack.error_code
+            // The address that caused the fault is in frame.int_stack.eip
+            // You can add your own page fault handler here
+            console_putstring("Page Fault: ");
+            console_putstring("Error Code: ");
+            console_putchar(frame.int_stack.error_code + '0');
+            console_putstring(", EIP: ");
+            console_putchar((frame.int_stack.eip & 0xFF000000) >> 24);
+            console_putchar((frame.int_stack.eip & 0x00FF0000) >> 16);
+            console_putchar((frame.int_stack.eip & 0x0000FF00) >> 8);
+            console_putchar(frame.int_stack.eip & 0x000000FF);
+            console_putchar('\n');
+            __asm__("hlt");
+            break;
         case (0x30): // System call interrupt
             syscall(frame);
             break;
