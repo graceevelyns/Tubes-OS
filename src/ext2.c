@@ -176,6 +176,7 @@ uint32_t inode_to_local(uint32_t inode) {
     return (inode - 1u) % INODES_PER_GROUP;
 }
 
+// TODo: bug ketika membuat terlalu banyak directory (dipanggil beberapa kali)
 void init_directory_table(struct EXT2Inode *node, uint32_t inode_num, uint32_t parent_inode_num) {
     struct BlockBuffer dir_block_buffer;
     memset(dir_block_buffer.buf, 0, BLOCK_SIZE);
@@ -1057,42 +1058,28 @@ void allocate_node_blocks(void *ptr, struct EXT2Inode *node, uint32_t preferred_
 
 void sync_node(struct EXT2Inode *node_to_sync, uint32_t inode_num) {
     if (inode_num == 0) {
-        // Inode 0 tidak valid dan tidak boleh disinkronkan
         return;
     }
 
     uint32_t bgd_index = inode_to_bgd(inode_num);
     uint32_t local_index = inode_to_local(inode_num); // Indeks 0-based dalam grup
 
-    // Pastikan bgd_index valid
     if (bgd_index >= GROUPS_COUNT) {
-        // Tambahkan penanganan error jika diperlukan (misalnya, log atau panic)
         return;
     }
 
     uint32_t inode_table_start_block = bgd_table.table[bgd_index].bg_inode_table;
 
-    // Hitung di blok mana dalam tabel inode, inode ini berada
-    uint32_t block_offset_in_table = (local_index * sizeof(struct EXT2Inode)) / BLOCK_SIZE;
-    // Nomor blok disk aktual yang berisi inode ini
-    uint32_t target_disk_block = inode_table_start_block + block_offset_in_table;
 
-    // Hitung offset byte dari inode di dalam blok disk tersebut
-    uint32_t offset_in_disk_block = (local_index * sizeof(struct EXT2Inode)) % BLOCK_SIZE;
+    uint8_t inode_table_buffer[BLOCK_SIZE * INODES_TABLE_BLOCK_COUNT];
 
-    // Buat buffer seukuran satu blok disk
-    struct BlockBuffer disk_block_buffer;
+    read_blocks(inode_table_buffer, inode_table_start_block, INODES_TABLE_BLOCK_COUNT);
 
-    // Baca blok yang ada dari disk ke buffer
-    // (Asumsi read_blocks tidak akan gagal dalam skenario normal ini,
-    //  tapi dalam OS sungguhan, Anda akan memeriksa return value)
-    read_blocks(disk_block_buffer.buf, target_disk_block, 1);
+    uint32_t offset_in_table = local_index * sizeof(struct EXT2Inode);
 
-    // Salin data inode yang diperbarui ke posisi yang benar di dalam buffer
-    memcpy(disk_block_buffer.buf + offset_in_disk_block, node_to_sync, sizeof(struct EXT2Inode));
+    memcpy(inode_table_buffer + offset_in_table, node_to_sync, sizeof(struct EXT2Inode));
 
-    // Tulis kembali seluruh blok yang telah dimodifikasi ke disk
-    write_blocks(disk_block_buffer.buf, target_disk_block, 1);
+    write_blocks(inode_table_buffer, inode_table_start_block, INODES_TABLE_BLOCK_COUNT);
 }
 
 

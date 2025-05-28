@@ -584,6 +584,85 @@ void cmd_mv(const char *source_path_str, const char *dest_path_str) {
     }
 }
 
+void cmd_print_directory_contents(uint32_t dir_inode_num, const char *dir_path, int depth) {
+    struct EXT2DriverRequest dir_req;
+    dir_req.parent_inode = dir_inode_num;
+    dir_req.name = "."; 
+    dir_req.name_len = 1;
+    dir_req.buf = fs_op_buffer;
+    dir_req.buffer_size = sizeof(fs_op_buffer);
+
+    int8_t status_print_dir;
+    syscall(SYSCALL_READ_DIRECTORY, (uint32_t)&dir_req, (uint32_t)&status_print_dir, 0);
+
+    if (status_print_dir != 0) {
+        return; 
+    }
+
+    uint32_t dir_content_size = BLOCK_SIZE; 
+    if(dir_req.buffer_size > 0 && dir_req.buffer_size <= sizeof(fs_op_buffer)) dir_content_size = dir_req.buffer_size;
+    
+    struct EXT2DirectoryEntry *entry = (struct EXT2DirectoryEntry *)dir_req.buf;
+    uint16_t offset = 0;
+
+    while (offset < dir_content_size) {
+        if (entry->inode == 0 && entry->rec_len == 0) break;
+        if (entry->rec_len == 0) break;
+        
+        if (entry->inode != 0) { 
+            char *entry_name = (char*)((uint8_t*)entry + sizeof(struct EXT2DirectoryEntry));
+
+            // Skip . and .. entries
+            if (!(entry_name[0] == '.' && (entry->name_len == 1 || (entry->name_len == 2 && entry_name[1] == '.')))) {
+                // Print indentation based on depth
+                for (int i = 0; i < depth; i++) {
+                    _shell_console_putstring("  ");
+                }
+
+                _shell_console_putstring(dir_path);
+                if (strlen(dir_path) > 1 && dir_path[strlen(dir_path) - 1] != '/') {
+                    _shell_console_putstring("/");
+                }
+
+                char temp_entry_name[FILENAME_MAX];
+                strncpy(entry_name, temp_entry_name, entry->name_len);
+                temp_entry_name[entry->name_len] = '\0';
+                _shell_console_putstring(temp_entry_name);
+
+                if (entry->file_type == EXT2_FT_DIR) {
+                    _shell_console_putstring("/");
+                }
+                _shell_console_putstring("\n");
+
+                // Recursively print subdirectory contents
+                if (entry->file_type == EXT2_FT_DIR) {
+                    char sub_path[PATH_MAX];
+                    strncpy(dir_path, sub_path, PATH_MAX - 1);
+                    sub_path[PATH_MAX-1] = '\0';
+                    int sub_path_len = strlen(sub_path);
+
+                    if (sub_path_len == 1 && sub_path[0] == '/') {
+                    } else if (sub_path_len > 0 && sub_path[sub_path_len - 1] != '/') {
+                        if (sub_path_len < PATH_MAX -1) sub_path[sub_path_len++] = '/';
+                    } else if (sub_path_len == 0) {
+                        if (sub_path_len < PATH_MAX -1) sub_path[sub_path_len++] = '/';
+                    }
+                    sub_path[sub_path_len] = '\0';
+
+                    if (strlen(sub_path) + entry->name_len < PATH_MAX) {
+                        append(sub_path, temp_entry_name, sub_path);
+                        cmd_print_directory_contents(entry->inode, sub_path, depth + 1);
+                    }
+                }
+            }
+        }
+        offset += entry->rec_len;
+        if (offset >= dir_content_size ) break;
+        entry = (struct EXT2DirectoryEntry *)(dir_req.buf + offset);
+    }
+}
+
+
 void cmd_find_recursive(const char *name_to_find, uint32_t current_dir_inode_num, const char *current_fs_path) {
     struct EXT2DriverRequest dir_req;
     dir_req.parent_inode = current_dir_inode_num;
@@ -616,18 +695,42 @@ void cmd_find_recursive(const char *name_to_find, uint32_t current_dir_inode_num
                 _shell_console_putstring(current_fs_path);
                 int path_len = strlen(current_fs_path);
                 if (path_len > 0 && current_fs_path[path_len - 1] != '/') {
-                    _shell_console_putchar('/');
+                    _shell_console_putstring("/");
                 } else if (path_len == 1 && current_fs_path[0] == '/'){ 
                 } else if (path_len == 0) { 
-                     _shell_console_putchar('/');
+                     _shell_console_putstring("/");
                 }
 
-                for(uint16_t i=0; i < entry->name_len; ++i) _shell_console_putchar(entry_name[i]);
-                _shell_console_putchar('\n');
+                char temp_entry_name[FILENAME_MAX];
+                strncpy(entry_name, temp_entry_name, entry->name_len);
+                temp_entry_name[entry->name_len] = '\0';
+                _shell_console_putstring(temp_entry_name);
+                _shell_console_putstring("\n");
+
+                // If found item is a directory, print all its contents using DFS
+                if (entry->file_type == EXT2_FT_DIR) {
+                    char found_path[PATH_MAX];
+                    strncpy(current_fs_path, found_path, PATH_MAX - 1);
+                    found_path[PATH_MAX-1] = '\0';
+                    int found_path_len = strlen(found_path);
+
+                    if (found_path_len == 1 && found_path[0] == '/') {
+                    } else if (found_path_len > 0 && found_path[found_path_len - 1] != '/') {
+                        if (found_path_len < PATH_MAX -1) found_path[found_path_len++] = '/';
+                    } else if (found_path_len == 0) {
+                        if (found_path_len < PATH_MAX -1) found_path[found_path_len++] = '/';
+                    }
+                    found_path[found_path_len] = '\0';
+
+                    if (strlen(found_path) + entry->name_len < PATH_MAX) {
+                        append(found_path, temp_entry_name, found_path);
+                        cmd_print_directory_contents(entry->inode, found_path, 1);
+                    }
+                }
             }
 
             if (entry->file_type == EXT2_FT_DIR &&
-                !(entry_name[0] == '.' && (entry->name_len == 1 || (entry->name_len == 2 && entry_name[1] == '.')))) { // Simplified dot/dotdot check
+                !(entry_name[0] == '.' && (entry->name_len == 1 || (entry->name_len == 2 && entry_name[1] == '.')))) {
                 
                 char next_path[PATH_MAX];
                 strncpy(current_fs_path, next_path, PATH_MAX - 1);
@@ -656,6 +759,7 @@ void cmd_find_recursive(const char *name_to_find, uint32_t current_dir_inode_num
         entry = (struct EXT2DirectoryEntry *)(dir_req.buf + offset);
     }
 }
+
 
 void cmd_find(const char *name) {
     cmd_find_recursive(name, EXT2_ROOT_INO, "/"); 
