@@ -103,6 +103,12 @@ insert-badapple: inserter
 	@cd $(OUTPUT_FOLDER); ./inserter badapple 2 $(DISK_NAME).bin
 	@rm $(OUTPUT_FOLDER)/badapple
 
+insert-badapplemini: inserter
+	@echo Inserting badapple into root directory...
+	@cp other/badapplemini $(OUTPUT_FOLDER)/badapplemini
+	@cd $(OUTPUT_FOLDER); ./inserter badapplemini 2 $(DISK_NAME).bin
+	@rm $(OUTPUT_FOLDER)/badapplemini
+
 insert-hello: inserter
 	@echo Inserting hello.txt into root directory...
 	@cp other/hello.txt $(OUTPUT_FOLDER)/hello.txt

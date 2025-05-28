@@ -207,8 +207,11 @@ int main(int argc, char *argv[]) {
             }
 
             struct EXT2DriverRequest read_request;
+            memset(read_buffer, 0, 4 * 1024 * 1024);
             read_request.buf = read_buffer;
-            read_request.buffer_size = 4 * 1024 * 1024; // 4 MiB
+            // read_request.buffer_size = 4 * 1024 * 1024; // 4 MiB
+            // read_request.buffer_size = 855040;
+            read_request.buffer_size = 2147332;
             read_request.name = request.name;
             read_request.name_len = request.name_len;
             read_request.is_directory = false;
@@ -223,7 +226,8 @@ int main(int argc, char *argv[]) {
                 }
                 // check if the read buffer is same as the file buffer
                 bool is_same = true;
-                for (int i = 0; i < filesize; i++) {
+                int i;
+                for (i = 0; i < filesize; i++) {
                     if (read_buffer[i] != file_buffer[i]) {
                         printf("\nMismatch at byte %d: read_buffer[%d] = %02x, file_buffer[%d] = %02x\n", 
                                i, i, read_buffer[i], i, file_buffer[i]);
@@ -235,6 +239,23 @@ int main(int argc, char *argv[]) {
                     printf("\nRead buffer is same as file buffer\n");
                 } else {
                     printf("\nRead buffer is NOT same as file buffer\n");
+                    printf("Read buffer (first 64 bytes after mismatch): ");
+                    for (int j = i; j < i + 64 && j < read_request.buffer_size; j++) {
+                        printf("%02x ", read_buffer[j]);
+                    }
+                    printf("\nFile buffer (first 64 bytes after mismatch): ");
+                    for (int j = i; j < i + 64 && j < filesize; j++) {
+                        printf("%02x ", file_buffer[j]);
+                    }
+                    printf("\n");
+                    printf("\nRead buffer (64 bytes before mismatch): ");
+                    for (int j = i - 64; j < i && j >= 0; j++) {
+                        printf("%02x ", read_buffer[j]);
+                    }
+                    printf("\nFile buffer (64 bytes before mismatch): ");
+                    for (int j = i - 64; j < i && j >= 0; j++) {
+                        printf("%02x ", file_buffer[j]);
+                    }
                 }
             } else {
                 printf("Read failed with error code: %d\n", read_retcode);

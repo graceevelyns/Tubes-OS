@@ -422,6 +422,8 @@ bool is_directory_empty(uint32_t inode) {
 
 
 
+
+
 int8_t read_directory(struct EXT2DriverRequest *request) {
     struct EXT2Inode parent_inode;
     if (read_inode(&parent_inode, request->parent_inode) != 0) {
@@ -566,11 +568,44 @@ int8_t read(struct EXT2DriverRequest request) {
     return 3; // Error: entry not found
 }
 
+// // Fungsi ini akan memeriksa apakah entri dengan nama yang diberikan sudah ada di direktori dan jika ada, return_inode akan diisi dengan inode yang sesuai.
+// bool check_entry_exists(struct EXT2DriverRequest *request, struct EXT2Inode *return_inode) {
+//     struct EXT2Inode parent_inode_struct;
+//     if (read_inode(&parent_inode_struct, request->parent_inode) != 0) {
+//         return false; // Parent inode not found
+//     }
+//     if (!(parent_inode_struct.i_mode & EXT2_S_IFDIR)) {
+//         return false; // Parent inode is not a directory
+//     }
 
-/*
-ALGORITMA WRITE
+//     uint8_t dir_buffer[BLOCK_SIZE];
+//     read_blocks(dir_buffer, parent_inode_struct.i_block[0], 1);
 
-*/
+//     struct EXT2DirectoryEntry *entry = (struct EXT2DirectoryEntry *)dir_buffer;
+//     uint16_t current_processing_offset = 0;
+
+//     while (current_processing_offset < BLOCK_SIZE && current_processing_offset < parent_inode_struct.i_size) {
+//         if (entry->inode == 0 && entry->rec_len == 0) break; // End of block or invalid entry
+//         if (entry->rec_len == 0) break; // Invalid entry
+
+//         if (entry->inode != 0 && entry->name_len == request->name_len &&
+//             memcmp(get_entry_name(entry), request->name, request->name_len) == 0) {
+//             if (return_inode != NULL) {
+//                 read_inode(return_inode, entry->inode);
+//             }
+//             return true; // Entry exists
+//         }
+
+//         if (entry->rec_len < sizeof(struct EXT2DirectoryEntry)) break; // Invalid rec_len
+//         current_processing_offset += entry->rec_len;
+//         if (current_processing_offset >= BLOCK_SIZE) break;
+//         entry = get_next_directory_entry(entry); // Move to next entry
+//     }
+    
+//     return false; // Entry does not exist
+// }
+
+
 int8_t write(struct EXT2DriverRequest *request) {
     struct EXT2Inode parent_inode_struct;
     uint32_t target_inode_num = 0;
@@ -584,11 +619,12 @@ int8_t write(struct EXT2DriverRequest *request) {
     uint16_t current_processing_offset = 0;
 
     if (read_inode(&parent_inode_struct, request->parent_inode) != 0) {
-        return -1;
+        return -1; // Parent inode not found
     }
     if (!(parent_inode_struct.i_mode == EXT2_S_IFDIR)) {
-        return 2;
+        return 2; // Parent inode is not a directory
     }
+
 
     if (parent_inode_struct.i_blocks > 0 && parent_inode_struct.i_block[0] != 0) {
         read_blocks(dir_buffer, parent_inode_struct.i_block[0], 1);
@@ -600,6 +636,8 @@ int8_t write(struct EXT2DriverRequest *request) {
     current_processing_offset = 0;
     // Cari apakah entri sudah ada
     // Iterasi selama masih dalam batas blok dan ukuran inode parent (jika > BLOCK_SIZE, perlu penanganan multi-blok)
+    // ini belum multiblock, hanya satu blok yang dibaca
+    // TODO: handle multiblock directory entries
     while (current_processing_offset < BLOCK_SIZE && current_processing_offset < parent_inode_struct.i_size) {
         if (entry->inode == 0 && entry->rec_len == 0) break; // Penanda akhir blok (jika ada) atau entri tidak valid
         if (entry->rec_len == 0) break; // Entri tidak valid
@@ -615,7 +653,7 @@ int8_t write(struct EXT2DriverRequest *request) {
         if (entry->rec_len < sizeof(struct EXT2DirectoryEntry)) break; // rec_len tidak masuk akal
         current_processing_offset += entry->rec_len;
         if (current_processing_offset >= BLOCK_SIZE) break;
-        entry = (struct EXT2DirectoryEntry *)(dir_buffer + current_processing_offset);
+        entry = get_next_directory_entry(entry); // pergi ke entri berikutnya
     }
 
 
