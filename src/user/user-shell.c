@@ -85,8 +85,9 @@ int main(void) {
 
     int token_count;
     while (true) {
+        shell_putstring("user@keoshanyalahmitos:");
         shell_putstring(cwd_state.current_path);
-        shell_putstring(">");
+        shell_putstring("$ ");
 
         bool line_ready = false;
         while(!line_ready) {
