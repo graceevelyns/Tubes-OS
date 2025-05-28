@@ -4,6 +4,7 @@
 #include "header/driver/vga.h" 
 #include "header/stdlib/string.h"   
 #include "header/font/font.h"   
+#include "header/common.h"
 
 #define CONSOLE_COLS (VGA_WIDTH / font.Width)   
 #define CONSOLE_ROWS (VGA_HEIGHT / font.Height)

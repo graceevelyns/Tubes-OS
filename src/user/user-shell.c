@@ -227,24 +227,25 @@ int main(void) {
                     shell_putstring("find: missing operand (filename)\n");
                 }
             } else if (strcmp(command, "clear", strlen("clear")) == 0 || strcmp(command, "cls", strlen("cls")) == 0) {
-                if (strlen(command) == strlen("clear") || strlen(command) == strlen("cls")) {
-                    shell_clear_screen();
-                } else {
-                    shell_putstring("Perintah tidak dikenal: ");
-                    shell_putstring(command);
-                    shell_putchar('\n');
-                }
-            } else if (strcmp(command, "badapple", strlen("badapple")) == 0 && strlen(command) == strlen("badapple")) {
-                badapple();
+                syscall(SYSCALL_CLEAR_SCREEN, 0, 0, 0);
             } else if (strcmp(command, "help", strlen("help")) == 0 && strlen(command) == strlen("help")) {
-                shell_help();
-            } else if (strcmp(command, "exit", strlen("exit")) == 0 && strlen(command) == strlen("exit")) {
-                shell_putstring("Exiting shell...\n");
-                return 0;
+                shell_putstring("Available commands:\n");
+                shell_putstring("cd: Change directory\n");
+                shell_putstring("ls: List directory contents\n");
+                shell_putstring("mkdir: Create a new directory\n");
+                shell_putstring("cat: Display the contents of a file\n");
+                shell_putstring("cp: Copy a file\n");
+                shell_putstring("rm: Remove a file\n");
+                shell_putstring("mv: Move a file\n");
+                shell_putstring("find: Search for a file\n");
+                shell_putstring("clear: Clear the screen\n");
+                shell_putstring("help: Display this help message\n");
             } else {
-                shell_putstring("Perintah tidak dikenal: ");
+                shell_putstring("Not found: ");
                 shell_putstring(command);
                 shell_putchar('\n');
+
+                shell_putstring("Type 'help' for more information.\n");
             }
         }
     }

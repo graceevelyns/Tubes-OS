@@ -10,38 +10,14 @@
 #include "../driver/keyboard.h"      // For KEYBOARD_BUFFER_SIZE
 #include "../other/badapple.h"
 #include "../console/console.h"      // For console_clear, console_putstring, etc.
+#include "../common.h"             // For syscall and color definitions
 
 #define BLOCK_COUNT 40
 
 void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx);
 
-// Define constants for syscalls if not in a shared header
-#define SYSCALL_READ_FILE         0
-#define SYSCALL_READ_DIRECTORY    1
-#define SYSCALL_WRITE_FILE        2
-#define SYSCALL_DELETE_ENTRY      3
-#define SYSCALL_GET_KEYBOARD_BUF  4
-#define SYSCALL_PUTS_CHAR         5
-#define SYSCALL_PUTS              6
-#define SYSCALL_KEYBOARD_ACTIVATE 7
-#define SYSCALL_CLEAR_SCREEN      8
-#define SYSCALL_SET_COLOR         9
-
-// Define default color for console output (example: white on black)
-#define DEFAULT_FG_COLOR 188
-#define DEFAULT_BG_COLOR 4
-#define DEFAULT_COLOR_ATTR ((DEFAULT_BG_COLOR << 4) | DEFAULT_FG_COLOR)
-#define COLOR_GREEN 119
-#define COLOR_BROWN 188
-#define COLOR_RED 175
-#define COLOR_YELLOW 242
-#define COLOR_BLUE 198
-#define COLOR_GRAY 95
-#define COLOR_ORANGE 214
-#define COLOR_MAGENTA 245
-#define COLOR_WHITE 4
-#define COLOR_BLACK 0
-
+// Buffer for keyboard input
+static char shell_input_buffer[KEYBOARD_BUFFER_SIZE];
 #define MAX_INPUT_TOKENS 10
 
 int parse_input(char *input, char *tokens[], int max_tokens);
