@@ -105,7 +105,8 @@ int main(int argc, char *argv[]) {
 
     reqread = request;
     reqread.buf = read_buffer;
-    int retcode = read(reqread);
+    uint32_t bytes_read_for_verify = 0;
+    int retcode = read(&reqread, &bytes_read_for_verify);
     bool is_shell = strcmp(request.name, "shell", 5) == 0;
     if (retcode == 0 || is_shell) {
         bool same = true;
@@ -213,7 +214,10 @@ int main(int argc, char *argv[]) {
             read_request.name_len = request.name_len;
             read_request.is_directory = false;
             read_request.parent_inode = request.parent_inode;
-            int read_retcode = read(read_request);
+
+            uint32_t bytes_read_for_recursive_insert = 0;
+            int read_retcode = read(&read_request, &bytes_read_for_recursive_insert);
+
             if (read_retcode == 0) {
                 printf("Read success, read %u bytes\n", read_request.buffer_size);
                 // Print the first 64 bytes of the read buffer
