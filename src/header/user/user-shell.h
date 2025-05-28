@@ -17,7 +17,6 @@
 void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx);
 
 // Buffer for keyboard input
-static char shell_input_buffer[KEYBOARD_BUFFER_SIZE];
 #define MAX_INPUT_TOKENS 10
 
 int parse_input(char *input, char *tokens[], int max_tokens);
