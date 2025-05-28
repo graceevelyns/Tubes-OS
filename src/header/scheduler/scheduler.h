@@ -1,7 +1,10 @@
 #ifndef _SCHEDULER_H
 #define _SCHEDULER_H
 
-// #include "header/process/process.h"
+#include "../process/process.h"
+#include "pcb.h"
+
+extern struct PCB pcb_queue; // Process Control Block queue
 
 /**
  * Read all general purpose register values and set control register.
