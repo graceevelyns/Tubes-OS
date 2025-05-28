@@ -8,25 +8,11 @@
 #include "../filesystem/ext2.h"      // For EXT2_ROOT_INO, EXT2DriverRequest
                                             // and syscall numbers (or define syscall numbers separately)
 #include "../driver/keyboard.h"      // For KEYBOARD_BUFFER_SIZE
+#include "../common.h"             // For syscall and color definitions
 
 #define BLOCK_COUNT 40
 
 void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx);
-
-// Define constants for syscalls if not in a shared header
-#define SYSCALL_READ_FILE         0
-#define SYSCALL_READ_DIRECTORY    1
-#define SYSCALL_WRITE_FILE        2
-#define SYSCALL_DELETE_ENTRY      3
-#define SYSCALL_GET_KEYBOARD_BUF  4
-#define SYSCALL_PUTS_CHAR         5
-#define SYSCALL_PUTS              6
-#define SYSCALL_KEYBOARD_ACTIVATE 7
-
-// Define default color for console output (example: white on black)
-#define DEFAULT_FG_COLOR 0xF
-#define DEFAULT_BG_COLOR 0x0
-#define DEFAULT_COLOR_ATTR ((DEFAULT_BG_COLOR << 4) | DEFAULT_FG_COLOR)
 
 // Buffer for keyboard input
 static char shell_input_buffer[KEYBOARD_BUFFER_SIZE];

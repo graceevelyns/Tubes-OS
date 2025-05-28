@@ -18,12 +18,12 @@ AFLAGS        = -f elf32 -g -F dwarf
 LFLAGS        = -T $(SOURCE_FOLDER)/linker.ld -melf_i386
 
 
-run: all
+run: build
 	# @qemu-system-i386 -s -cdrom $(OUTPUT_FOLDER)/$(ISO_NAME).iso -vga std
 	@qemu-system-i386 -s -drive file=${OUTPUT_FOLDER}/${DISK_NAME}.bin,format=raw,if=ide,index=0,media=disk -cdrom $(OUTPUT_FOLDER)/$(ISO_NAME).iso -vga std
 	
-all: build
 build: iso
+
 clean:
 	rm -rf bin/*.o bin/*.iso $(OUTPUT_FOLDER)/kernel
 disk:
@@ -108,3 +108,5 @@ insert-hello: inserter
 	@cp other/hello.txt $(OUTPUT_FOLDER)/hello.txt
 	@cd $(OUTPUT_FOLDER); ./inserter hello.txt 2 $(DISK_NAME).bin
 	@rm $(OUTPUT_FOLDER)/hello.txt
+
+all: disk insert-shell insert-hello run
