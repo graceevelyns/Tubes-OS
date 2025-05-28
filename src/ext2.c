@@ -566,6 +566,11 @@ int8_t read(struct EXT2DriverRequest request) {
     return 3; // Error: entry not found
 }
 
+
+/*
+ALGORITMA WRITE
+
+*/
 int8_t write(struct EXT2DriverRequest *request) {
     struct EXT2Inode parent_inode_struct;
     uint32_t target_inode_num = 0;
@@ -1050,4 +1055,138 @@ void sync_node(struct EXT2Inode *node_to_sync, uint32_t inode_num) {
 
     // Tulis kembali seluruh blok yang telah dimodifikasi ke disk
     write_blocks(disk_block_buffer.buf, target_disk_block, 1);
+}
+
+
+
+
+// Additional utility functions
+
+
+
+
+uint32_t count_direct_blocks(uint32_t inode) {
+    struct EXT2Inode node;
+    read_inode(&node, inode);
+    uint32_t direct_blocks = 0;
+
+    // Count direct blocks (0-11)
+    for (int i = 0; i < 12; i++) {
+        if (node.i_block[i] != 0) {
+            direct_blocks++;
+        }
+    }
+
+    return direct_blocks;
+}
+
+uint32_t count_indirect_blocks(uint32_t inode) {
+    struct EXT2Inode node;
+    read_inode(&node, inode);
+    uint32_t indirect_blocks = 0;
+
+    // Count indirect block (12th entry)
+    if (node.i_block[12] != 0) {
+        indirect_blocks++; // Count the indirect block itself
+        uint32_t indirect_block[BLOCK_SIZE / sizeof(uint32_t)];
+        read_blocks(indirect_block, node.i_block[12], 1);
+        for (uint32_t i = 0; i < BLOCK_SIZE / sizeof(uint32_t); i++) {
+            if (indirect_block[i] != 0) {
+                indirect_blocks++;
+            }
+        }
+    }
+
+    return indirect_blocks;
+}
+
+uint32_t count_doubly_indirect_blocks(uint32_t inode) {
+    struct EXT2Inode node;
+    read_inode(&node, inode);
+    uint32_t doubly_indirect_blocks = 0;
+
+    // Count doubly indirect block (13th entry)
+    if (node.i_block[13] != 0) {
+        doubly_indirect_blocks++; // Count the doubly indirect block itself
+        uint32_t doubly_indirect_block[BLOCK_SIZE / sizeof(uint32_t)];
+        read_blocks(doubly_indirect_block, node.i_block[13], 1);
+        for (uint32_t i = 0; i < BLOCK_SIZE / sizeof(uint32_t); i++) {
+            if (doubly_indirect_block[i] != 0) {
+                doubly_indirect_blocks++; // Count the indirect block
+                uint32_t indirect_block[BLOCK_SIZE / sizeof(uint32_t)];
+                read_blocks(indirect_block, doubly_indirect_block[i], 1);
+                for (uint32_t j = 0; j < BLOCK_SIZE / sizeof(uint32_t); j++) {
+                    if (indirect_block[j] != 0) {
+                        doubly_indirect_blocks++;
+                    }
+                }
+            }
+        }
+    }
+
+    return doubly_indirect_blocks;
+}
+
+uint32_t count_triply_indirect_blocks(uint32_t inode) {
+    struct EXT2Inode node;
+    read_inode(&node, inode);
+    uint32_t triply_indirect_blocks = 0;
+
+    // Count triply indirect block (14th entry)
+    if (node.i_block[14] != 0) {
+        triply_indirect_blocks++; // Count the triply indirect block itself
+        uint32_t triply_indirect_block[BLOCK_SIZE / sizeof(uint32_t)];
+        read_blocks(triply_indirect_block, node.i_block[14], 1);
+        for (uint32_t i = 0; i < BLOCK_SIZE / sizeof(uint32_t); i++) {
+            if (triply_indirect_block[i] != 0) {
+                triply_indirect_blocks++; // Count the doubly indirect block
+                uint32_t doubly_indirect_block[BLOCK_SIZE / sizeof(uint32_t)];
+                read_blocks(doubly_indirect_block, triply_indirect_block[i], 1);
+                for (uint32_t j = 0; j < BLOCK_SIZE / sizeof(uint32_t); j++) {
+                    if (doubly_indirect_block[j] != 0) {
+                        triply_indirect_blocks++; // Count the indirect block
+                        uint32_t indirect_block[BLOCK_SIZE / sizeof(uint32_t)];
+                        read_blocks(indirect_block, doubly_indirect_block[j], 1);
+                        for (uint32_t k = 0; k < BLOCK_SIZE / sizeof(uint32_t); k++) {
+                            if (indirect_block[k] != 0) {
+                                triply_indirect_blocks++;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    return triply_indirect_blocks;
+}
+
+uint32_t count_total_inode_blocks_iterative(uint32_t inode) {
+    uint32_t blocks_written = 0;
+    blocks_written += count_direct_blocks(inode);
+    blocks_written += count_indirect_blocks(inode);
+    blocks_written += count_doubly_indirect_blocks(inode);
+    blocks_written += count_triply_indirect_blocks(inode);
+    return blocks_written;
+}
+
+uint32_t get_target_inode(uint32_t parent_inode, const char *name, uint16_t name_len) {
+    struct EXT2Inode parent_node;
+    read_inode(&parent_node, parent_inode);
+    
+    uint8_t dir_buffer[BLOCK_SIZE];
+    read_blocks(dir_buffer, parent_node.i_block[0], 1);
+    
+    struct EXT2DirectoryEntry *entry = (struct EXT2DirectoryEntry *)dir_buffer;
+    while ((uint8_t *)entry < dir_buffer + BLOCK_SIZE) {
+        if (entry->inode != 0 && 
+            entry->name_len == name_len &&
+            memcmp(get_entry_name(entry), name, name_len) == 0) {
+            
+            return entry->inode; // Found the inode
+        }
+        entry = get_next_directory_entry(entry);
+    }
+    
+    return 0; // Not found
 }

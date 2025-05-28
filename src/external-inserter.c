@@ -31,6 +31,24 @@ void write_blocks(const void *ptr, uint32_t logical_block_address, uint8_t block
     }
 }
 
+
+
+void print_list_directory(uint32_t inode) {
+    struct EXT2Inode node;
+    read_inode(&node, inode);
+    
+    uint8_t dir_buffer[BLOCK_SIZE];
+    read_blocks(dir_buffer, node.i_block[0], 1);
+    
+    struct EXT2DirectoryEntry *entry = (struct EXT2DirectoryEntry *)dir_buffer;
+    while ((uint8_t *)entry < dir_buffer + BLOCK_SIZE) {
+        if (entry->inode != 0) {
+            printf("Inode: %u, Name: %.*s\n", entry->inode, entry->name_len, get_entry_name(entry));
+        }
+        entry = get_next_directory_entry(entry);
+    }
+}
+
 int main(int argc, char *argv[]) {
     if (argc < 4) {
         fprintf(stderr, "inserter: ./inserter <file to insert> <parent cluster index> <storage>\n");
@@ -95,54 +113,54 @@ int main(int argc, char *argv[]) {
         {
             if (read_buffer[i] != file_buffer[i])
             {
-                printf("at i: %d\n",i);
-                printf("read_buffer[i]: %c %c %02x %02x\n",read_buffer[i], read_buffer[i+1],read_buffer[i], read_buffer[i+1]);
-                printf("file_buffer[i]: %c %c %02x %02x\n",file_buffer[i], read_buffer[i+1], file_buffer[i], read_buffer[i+1]);
-                if(i > 0){
-                    printf("read_buffer[i-1]: %c\n",read_buffer[i-1]);
-                    printf("file_buffer[i-1]: %c\n",file_buffer[i-1]);
-                }
+                // printf("at i: %d\n",i);
+                // printf("read_buffer[i]: %c %c %02x %02x\n",read_buffer[i], read_buffer[i+1],read_buffer[i], read_buffer[i+1]);
+                // printf("file_buffer[i]: %c %c %02x %02x\n",file_buffer[i], read_buffer[i+1], file_buffer[i], read_buffer[i+1]);
+                // if(i > 0){
+                //     printf("read_buffer[i-1]: %c\n",read_buffer[i-1]);
+                //     printf("file_buffer[i-1]: %c\n",file_buffer[i-1]);
+                // }
 
-                // print the next 100 hex after i
-                printf("read_buffer[i..i+99]: \n");
-                for (int k = i; k < i + 100; k++) {
-                    printf("%02x ", read_buffer[k]);
-                }
-                printf("\n");
+                // // print the next 100 hex after i
+                // printf("read_buffer[i..i+99]: \n");
+                // for (int k = i; k < i + 100; k++) {
+                //     printf("%02x ", read_buffer[k]);
+                // }
+                // printf("\n");
 
-                printf("file_buffer[i..i+99]: \n");
-                for (int k = i; k < i + 100; k++) {
-                    printf("%02x ", file_buffer[k]);
-                }
-                printf("\n");
+                // printf("file_buffer[i..i+99]: \n");
+                // for (int k = i; k < i + 100; k++) {
+                //     printf("%02x ", file_buffer[k]);
+                // }
+                // printf("\n");
 
                 printf("not same\n");
 
-                printf("read_buffer before: \n");
-                for(int k = i-100; k <= i; k++){
-                    printf("%02x",read_buffer[k]);
-                }
-                printf("\n");
-                printf("file_buffer before: \n");
-                for(int k = i-100; k <= i; k++){
-                    printf("%02x",file_buffer[k]);
-                }
-                printf("\n");
-                printf("read_buffer after: \n");
-                for(int k = i+512; k <= i + 512 + 100; k++){
-                    printf("%02x",read_buffer[k]);
-                }
-                printf("\n");
-                printf("file_buffer after: \n");
-                for(int k = i+512; k <= i + 512 + 100; k++){
-                    printf("%02x",file_buffer[k]);
-                }
-                printf("\n");
+                // printf("read_buffer before: \n");
+                // for(int k = i-100; k <= i; k++){
+                //     printf("%02x",read_buffer[k]);
+                // }
+                // printf("\n");
+                // printf("file_buffer before: \n");
+                // for(int k = i-100; k <= i; k++){
+                //     printf("%02x",file_buffer[k]);
+                // }
+                // printf("\n");
+                // printf("read_buffer after: \n");
+                // for(int k = i+512; k <= i + 512 + 100; k++){
+                //     printf("%02x",read_buffer[k]);
+                // }
+                // printf("\n");
+                // printf("file_buffer after: \n");
+                // for(int k = i+512; k <= i + 512 + 100; k++){
+                //     printf("%02x",file_buffer[k]);
+                // }
+                // printf("\n");
 
-                for(int i = 0; i < strlen(read_buffer); i++){
-                    printf("%c",read_buffer[i]);
-                }
-                same = false;
+                // for(int i = 0; i < strlen(read_buffer); i++){
+                //     printf("%c",read_buffer[i]);
+                // }
+                // same = false;
                 break;
             }
         }
@@ -158,14 +176,81 @@ int main(int argc, char *argv[]) {
         retcode = delete (request);
         retcode = write(&request);
     }
-    if (retcode == 0)
+    if (retcode == 0) {
         puts("Write success");
+        // Create a new read request to verify the written file
+        uint32_t target_inode = get_target_inode(request.parent_inode, request.name, request.name_len);
+        if (target_inode > 0) {
+            // uint32_t blocks_written = get_blocks_written(target_inode);
+            // printf("Target inode: %u, Blocks written: %u, Bytes written: %u\n", target_inode, blocks_written, blocks_written * BLOCK_SIZE);
+            printf("\nTarget inode: %u\n", target_inode);
+            uint32_t direct_blocks = count_direct_blocks(target_inode);
+            uint32_t indirect_blocks = count_indirect_blocks(target_inode);
+            uint32_t doubly_indirect_blocks = count_doubly_indirect_blocks(target_inode);
+            uint32_t triply_indirect_blocks = count_triply_indirect_blocks(target_inode);
+            uint32_t total_blocks = direct_blocks + indirect_blocks + doubly_indirect_blocks + triply_indirect_blocks;
+            printf("Direct blocks: %u, Indirect blocks: %u, Doubly indirect blocks: %u, Triply indirect blocks: %u\n", 
+                   direct_blocks, indirect_blocks, doubly_indirect_blocks, triply_indirect_blocks);
+            printf("Total blocks: %u\n", total_blocks);
+            printf("Total bytes written: %u bytes\n", total_blocks * BLOCK_SIZE);
+
+            struct EXT2Inode written_inode;
+            read_inode(&written_inode, target_inode);
+            printf("\nWritten inode mode: %04x\n", written_inode.i_mode);
+            printf("Written inode size: %u bytes\n", written_inode.i_size);
+            printf("Written inode blocks: %u\n", written_inode.i_blocks);
+            printf("Written inode block addresses:\n");
+            for (int i = 0; i < 15; i++) {
+                if (written_inode.i_block[i] != 0) {
+                    printf("Block %d: %u (0x%x)\n", i, written_inode.i_block[i], written_inode.i_block[i]*BLOCK_SIZE);
+                }
+            }
+
+            struct EXT2DriverRequest read_request;
+            read_request.buf = read_buffer;
+            read_request.buffer_size = 4 * 1024 * 1024; // 4 MiB
+            read_request.name = request.name;
+            read_request.name_len = request.name_len;
+            read_request.is_directory = false;
+            read_request.parent_inode = request.parent_inode;
+            int read_retcode = read(read_request);
+            if (read_retcode == 0) {
+                printf("Read success, read %u bytes\n", read_request.buffer_size);
+                // Print the first 64 bytes of the read buffer
+                printf("Read buffer (first 64 bytes): ");
+                for (int i = 0; i < 64 && i < read_request.buffer_size; i++) {
+                    printf("%02x ", read_buffer[i]);
+                }
+                // check if the read buffer is same as the file buffer
+                bool is_same = true;
+                for (int i = 0; i < filesize; i++) {
+                    if (read_buffer[i] != file_buffer[i]) {
+                        printf("\nMismatch at byte %d: read_buffer[%d] = %02x, file_buffer[%d] = %02x\n", 
+                               i, i, read_buffer[i], i, file_buffer[i]);
+                        is_same = false;
+                        break;
+                    }
+                }
+                if (is_same) {
+                    printf("\nRead buffer is same as file buffer\n");
+                } else {
+                    printf("\nRead buffer is NOT same as file buffer\n");
+                }
+            } else {
+                printf("Read failed with error code: %d\n", read_retcode);
+            }
+        }
+    }
     else if (retcode == 1)
         puts("Error: File/folder name already exist");
     else if (retcode == 2)
         puts("Error: Invalid parent node index");
     else
         puts("Error: Unknown error");
+
+    // Print the directory listing of the parent inode
+    printf("\nDirectory listing of parent inode %u:\n", request.parent_inode);
+    print_list_directory(request.parent_inode);
 
     // Write image in memory into original, overwrite them
     fptr = fopen(argv[3], "w");

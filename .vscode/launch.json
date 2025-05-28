@@ -47,11 +47,10 @@
             "type": "cppdbg",
             "request": "launch",
             "program": "${workspaceFolder}/bin/inserter",
-            "args": ["shell", "2", "storage.bin"],
+            "args": ["badapple", "2", "storage.bin"],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}/bin",
             "environment": [],
-            "preLaunchTask": "Build Inserter",
             "externalConsole": false,
             "MIMode": "gdb",
             "setupCommands": [

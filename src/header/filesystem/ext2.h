@@ -398,4 +398,65 @@ void allocate_node_blocks(void *ptr, struct EXT2Inode *node, uint32_t prefered_b
  */
 void sync_node(struct EXT2Inode *node, uint32_t inode);
 
+
+
+
+// Utility functions
+
+
+
+/**
+ * @brief read inode from the disk
+ * @param node pointer of the node
+ * @param inode location of the node
+ * @return 0 if success, -1 if error
+ */
+int read_inode(struct EXT2Inode *node, uint32_t inode);
+
+/**
+ * @brief count the number of direct blocks used by the inode
+ * @param inode the inode number
+ * @return the number of direct blocks used by the inode
+ */
+uint32_t count_direct_blocks(uint32_t inode);
+
+/**
+ * @brief count the number of indirect blocks used by the inode
+ * @param inode the inode number
+ * @return the number of indirect blocks used by the inode
+ */
+uint32_t count_indirect_blocks(uint32_t inode);
+
+/**
+ * @brief count the number of doubly indirect blocks used by the inode
+ * @param inode the inode number
+ * @return the number of doubly indirect blocks used by the inode
+ */
+uint32_t count_doubly_indirect_blocks(uint32_t inode);
+
+/**
+ * @brief count the number of triply indirect blocks used by the inode
+ * @param inode the inode number
+ * @return the number of triply indirect blocks used by the inode
+ */
+uint32_t count_triply_indirect_blocks(uint32_t inode);
+
+/**
+ * @brief count the total number of blocks used by the inode
+ * @param inode the inode number
+ * @return the total number of blocks used by the inode
+ */
+uint32_t count_total_inode_blocks_iterative(uint32_t inode);
+
+/**
+ * @brief get the target inode from the parent inode and name
+ * @param parent_inode the parent inode number
+ * @param name the name of the target inode
+ * @param name_len the length of the name
+ * @return the target inode number, 0 if not found
+ */
+uint32_t get_target_inode(uint32_t parent_inode, const char *name, uint16_t name_len);
+
+
+
 #endif
