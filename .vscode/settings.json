@@ -1,7 +1,8 @@
 {
-    "debug.onTaskErrors": "debugAnyway",
-    "files.associations": {
-        "string.h": "c",
-        "numbers": "c"
-    },
+  "debug.onTaskErrors": "debugAnyway",
+  "files.associations": {
+    "string.h": "c",
+    "numbers": "c",
+    "kernel-entrypoint.h": "c"
+  }
 }

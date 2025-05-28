@@ -320,7 +320,7 @@ void create_ext2(void) {
     // Inisialisasi block bitmap
     struct BlockBuffer block_bitmap_buffer;
     memset(block_bitmap_buffer.buf, 0, BLOCK_SIZE);
-    for (uint32_t i = SUPERBLOCK_SECTOR; i < bgd_table.table[0].bg_inode_table + INODES_TABLE_BLOCK_COUNT; i++) {
+    for (uint32_t i = 0; i < 22; i++) {
         if (i < BLOCKS_PER_GROUP) {
             set_bit_on(&block_bitmap_buffer, i);
         }
@@ -460,11 +460,11 @@ int8_t read_directory(struct EXT2DriverRequest *request) {
 int8_t read(struct EXT2DriverRequest request) {
     struct EXT2Inode parent_inode;
     if (read_inode(&parent_inode, request.parent_inode) != 0) {
-        return -1; // Error: parent inode not found
+        return 4; // Error: parent inode not found
     }
 
     if (!(parent_inode.i_mode & EXT2_S_IFDIR)) {
-        return -1; // Error: parent inode is not a directory
+        return 4; // Error: parent inode is not a directory
     }
 
     uint8_t dir_buffer[BLOCK_SIZE];
@@ -484,17 +484,39 @@ int8_t read(struct EXT2DriverRequest request) {
             }
             
             if (file_inode.i_size > request.buffer_size) {
-                return -1; // Error: buffer size too small
+                return 2; // Error: buffer size too small
             }
             
             uint32_t blocks_to_read = (file_inode.i_size + BLOCK_SIZE - 1) / BLOCK_SIZE;
-            read_blocks(request.buf, file_inode.i_block[0], blocks_to_read);
+            uint32_t blocks_read = 0;
+            
+            // Read direct blocks (i_block[0] to i_block[11])
+            for (uint32_t i = 0; i < 12 && blocks_read < blocks_to_read; i++) {
+                if (file_inode.i_block[i] != 0) {
+                    read_blocks((uint8_t *)request.buf + blocks_read * BLOCK_SIZE, file_inode.i_block[i], 1);
+                    blocks_read++;
+                }
+            }
+            
+            // Read indirect blocks (i_block[12])
+            if (blocks_read < blocks_to_read && file_inode.i_block[12] != 0) {
+                uint32_t indirect[BLOCK_SIZE/sizeof(uint32_t)];
+                read_blocks(indirect, file_inode.i_block[12], 1);
+                
+                for (uint32_t i = 0; i < BLOCK_SIZE/sizeof(uint32_t) && blocks_read < blocks_to_read; i++) {
+                    if (indirect[i] != 0) {
+                        read_blocks((uint8_t *)request.buf + blocks_read * BLOCK_SIZE, indirect[i], 1);
+                        blocks_read++;
+                    }
+                }
+            }
+            
             return 0; // Success
         }
         entry = get_next_directory_entry(entry);
     }
     
-    return 2; // Error: entry not found
+    return 3; // Error: entry not found
 }
 
 int8_t write(struct EXT2DriverRequest *request) {

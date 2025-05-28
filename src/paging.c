@@ -3,16 +3,13 @@
 #include <stddef.h>
 #include "header/memory/paging.h"
 
-#ifndef KERNEL_VIRTUAL_ADDRESS_BASE
-#define KERNEL_VIRTUAL_ADDRESS_BASE 0xC0000000
-#endif
-
 __attribute__((aligned(0x1000))) struct PageDirectory _paging_kernel_page_directory = {
     .table = {
         [0] = {
             .flag.present_bit       = 1,
             .flag.write_bit         = 1,
             .flag.use_pagesize_4_mb = 1,
+            // .flag.user_supervisor_bit = 1,
             .lower_address          = 0,
         },
         [0x300] = {
@@ -31,21 +28,6 @@ static struct PageManagerState page_manager_state = {
     },
     .free_page_frame_count = PAGE_FRAME_MAX_COUNT - 1
 };
-
-void initialize_paging(void) {
-    void* kernel_page_dir_physical_addr = (void*)&_paging_kernel_page_directory;
-    asm volatile("mov %0, %%cr3" : : "r"(kernel_page_dir_physical_addr)); // untuk memberitahu CPU page directory yang digunakan
-    // untuk mengaktifkan fitur halaman 4 MB
-    uint32_t cr4;
-    asm volatile("mov %%cr4, %0" : "=r"(cr4));
-    cr4 |= 0x00000010;
-    asm volatile("mov %0, %%cr4" : : "r"(cr4));
-    // untuk mengaktifkan paging
-    uint32_t cr0;
-    asm volatile("mov %%cr0, %0" : "=r"(cr0));
-    cr0 |= 0x80000001;
-    asm volatile("mov %0, %%cr0" : : "r"(cr0));
-}
 
 void update_page_directory_entry(
     struct PageDirectory *page_dir,
@@ -116,20 +98,13 @@ bool paging_free_user_page_frame(struct PageDirectory *page_dir, void *virtual_a
      */
     uint32_t page_index = ((uint32_t) virtual_addr >> 22) & 0x3FF;
     struct PageDirectoryEntry *entry = &page_dir->table[page_index];
-    if (entry->flag.present_bit)
-    {
-        // getting physical address
-
-        // index frame
+    if (entry->flag.present_bit) {
         uint32_t frame_index = ((uint32_t)entry->higher_address) << 10 | entry->lower_address;
 
-        // if index valid
-        if (frame_index < PAGE_FRAME_MAX_COUNT)
-        {
+        if (frame_index < PAGE_FRAME_MAX_COUNT) {
             page_manager_state.page_frame_map[frame_index] = false;
             page_manager_state.free_page_frame_count++;
 
-            // deallocat entry
             entry->flag.present_bit = 0;
             entry->flag.user_supervisor_bit = 0;
             entry->flag.write_bit = 0;
@@ -143,37 +118,44 @@ bool paging_free_user_page_frame(struct PageDirectory *page_dir, void *virtual_a
     return false;
 }
 
-/* --- Process-related Memory Management --- */
 
-struct PageDirectoryManager {
-    bool page_directory_used[PAGE_DIR_TABLE_MAX_COUNT];
-};
+// helper function
 
-__attribute__((aligned(0x1000))) static struct PageDirectory page_directory_list[PAGE_DIR_TABLE_MAX_COUNT] = {0};
+// __attribute__((aligned(0x1000))) static struct PageDirectory page_directory_list[PAGE_DIR_TABLE_MAX_COUNT] = {0};
 
-static struct PageDirectoryManager _pagedir_manager = {0};
+// static struct {
+//     bool page_directory_used[PAGE_DIR_TABLE_MAX_COUNT];
+// } page_directory_manager = {
+//     .page_directory_used = {false},
+// };
 
-struct PageDirectory* paging_create_new_page_directory(void) {
-    int i = -1;
-    do {
-        i++;
-    } while (
-        i != PAGE_DIR_TABLE_MAX_COUNT &&
-        _pagedir_manager.page_directory_used[i] == true
-    );
-    if (i == PAGE_DIR_TABLE_MAX_COUNT) return NULL;
+// struct PageDirectoryManager {
+//     bool page_directory_used[PAGE_DIR_TABLE_MAX_COUNT];
+// };
 
-    _pagedir_manager.page_directory_used[i] = 1; 
+// static struct PageDirectoryManager _pagedir_manager = {0};
 
-    page_directory_list[i].table[0x300].flag.present_bit = 1;
-    page_directory_list[i].table[0x300].flag.write_bit = 1;
-    page_directory_list[i].table[0x300].flag.use_pagesize_4_mb = 1;
-    page_directory_list[i].table[0x300].lower_address = 0;
+// struct PageDirectory* paging_create_new_page_directory(void) {
+//     int i = -1;
+//     do {
+//         i++;
+//     } while (
+//         i != PAGE_DIR_TABLE_MAX_COUNT &&
+//         _pagedir_manager.page_directory_used[i] == true
+//     );
+//     if (i == PAGE_DIR_TABLE_MAX_COUNT) return NULL;
 
-    return &page_directory_list[i];
-}
+//     _pagedir_manager.page_directory_used[i] = 1; 
 
-// void paging_free_page_directory(struct PageDirectory *page_dir_virtual) {
+//     page_directory_list[i].table[0x300].flag.present_bit = 1;
+//     page_directory_list[i].table[0x300].flag.write_bit = 1;
+//     page_directory_list[i].table[0x300].flag.use_pagesize_4_mb = 1;
+//     page_directory_list[i].table[0x300].lower_address = 0;
+
+//     return &page_directory_list[i];
+// }
+
+// bool paging_free_page_directory(struct PageDirectory *page_dir_virtual) {
 //     int i = 0;
 //     while (i < PAGE_ENTRY_COUNT) {
 //         page_dir_virtual->table[i].flag.present_bit = 0;
@@ -195,10 +177,10 @@ struct PageDirectory* paging_create_new_page_directory(void) {
 //     return true;
 // }
 
-// void* paging_get_current_page_directory_physical_addr(void) {
-//     uint32_t current_page_directory_phys_addr;
-//     __asm__ volatile("mov %%cr3, %0" : "=r"(current_page_directory_phys_addr):);
-//     uint32_t virtual_addr_page_dir = current_page_directory_phys_addr + KERNEL_VIRTUAL_ADDRESS_BASE;
+// struct PageDirectory* paging_get_current_page_directory_addr(void) {
+//     uint32_t current_page_directory_phy_addr;
+//     __asm__ volatile("mov %%cr3, %0" : "=r"(current_page_directory_phy_addr):);
+//     uint32_t virtual_addr_page_dir = current_page_directory_phy_addr + KERNEL_VIRTUAL_ADDRESS_BASE;
 //     return (struct PageDirectory*) virtual_addr_page_dir;
 // }
 
@@ -207,4 +189,19 @@ struct PageDirectory* paging_create_new_page_directory(void) {
 //     if ((uint32_t) page_dir_virtual_addr > KERNEL_VIRTUAL_ADDRESS_BASE)
 //         physical_addr_page_dir -= KERNEL_VIRTUAL_ADDRESS_BASE;
 //     __asm__  volatile("mov %0, %%cr3" : /* <Empty> */ : "r"(physical_addr_page_dir): "memory");
+// }
+
+// void initialize_paging(void) {
+//     void* kernel_page_dir_physical_addr = (void*)&_paging_kernel_page_directory;
+//     asm volatile("mov %0, %%cr3" : : "r"(kernel_page_dir_physical_addr)); // untuk memberitahu CPU page directory yang digunakan
+//     // untuk mengaktifkan fitur halaman 4 MB
+//     uint32_t cr4;
+//     asm volatile("mov %%cr4, %0" : "=r"(cr4));
+//     cr4 |= 0x00000010;
+//     asm volatile("mov %0, %%cr4" : : "r"(cr4));
+//     // untuk mengaktifkan paging
+//     uint32_t cr0;
+//     asm volatile("mov %%cr0, %0" : "=r"(cr0));
+//     cr0 |= 0x80000001;
+//     asm volatile("mov %0, %%cr0" : : "r"(cr0));
 // }
