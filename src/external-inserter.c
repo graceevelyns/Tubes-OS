@@ -211,7 +211,7 @@ int main(int argc, char *argv[]) {
             read_request.buf = read_buffer;
             // read_request.buffer_size = 4 * 1024 * 1024; // 4 MiB
             // read_request.buffer_size = 855040;
-            read_request.buffer_size = 2147332;
+            read_request.buffer_size = filesize;
             read_request.name = request.name;
             read_request.name_len = request.name_len;
             read_request.is_directory = false;
@@ -256,6 +256,18 @@ int main(int argc, char *argv[]) {
                     for (int j = i - 64; j < i && j >= 0; j++) {
                         printf("%02x ", file_buffer[j]);
                     }
+
+                    // write the read buffer to a txt for debugging
+                }
+                FILE *debug_fptr = fopen("read_buffer_debug.txt", "w");
+                if (debug_fptr != NULL) {
+                    for (int j = 0; j < read_request.buffer_size; j++) {
+                        fprintf(debug_fptr, "%c", read_buffer[j]);
+                    }
+                    fclose(debug_fptr);
+                    printf("\nRead buffer written to read_buffer_debug.txt\n");
+                } else {
+                    printf("\nFailed to write read buffer to read_buffer_debug.txt\n");
                 }
             } else {
                 printf("Read failed with error code: %d\n", read_retcode);

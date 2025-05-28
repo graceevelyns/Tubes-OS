@@ -74,14 +74,14 @@
             "name": "Debug insert-badapple",
             "type": "cppdbg",
             "request": "launch",
-            "program": "${workspaceFolder}/bin/inserter",   // Path to the inserter executable
+            "program": "${workspaceFolder}/bin/inserter",
             "args": [
-                "badapple",                             // First argument to inserter
-                "2",                                    // Second argument
-                "storage.bin"                           // Third argument (DISK_NAME.bin)
+                "badapple",
+                "2",
+                "storage.bin"
             ],
-            "stopAtEntry": false,                       // Set to true to stop at the beginning of main
-            "cwd": "${workspaceFolder}/bin",            // Working directory where inserter runs (OUTPUT_FOLDER)
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}/bin",
             "environment": [],
             "externalConsole": false,
             "MIMode": "gdb",
@@ -101,8 +101,8 @@
                     "description": "Use hexadecimal output"
                 }
             ],
-            "preLaunchTask": "Prepare for insert-badapple debug", // Runs 'make inserter' then 'cp'
-            "postDebugTask": "Cleanup badapple from output folder"  // Runs 'rm'
+            "preLaunchTask": "Prepare for insert-badapple debug",
+            "postDebugTask": "Cleanup badapple from output folder"
         }
     ]
 }

@@ -1,5 +1,9 @@
 #include "../header/user/user-shell.h"
 
+// Buffer for keyboard input
+static char shell_input_buffer[KEYBOARD_BUFFER_SIZE];
+static char *shell_tokens[MAX_INPUT_TOKENS];
+
 // Syscall function (as defined in the original user-shell.c)
 void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx) {
     __asm__ volatile("mov %0, %%ebx" : /* <Empty> */ : "r"(ebx));
@@ -38,6 +42,10 @@ void shell_putstring(const char *str) {
 
 void shell_putchar(char c) {
     syscall(SYSCALL_PUTS_CHAR, (uint32_t)c, DEFAULT_COLOR_ATTR, 0);
+}
+
+void shell_clear_screen() {
+    syscall(SYSCALL_CLEAR_SCREEN, 0, 0, 0);
 }
 
 
@@ -149,13 +157,15 @@ int main(void) {
                     shell_putstring("find: missing operand (filename)\n");
                 }
             } else if (strcmp(command, "clear", strlen("clear")) == 0 || strcmp(command, "cls", strlen("cls")) == 0) {
-                 if (strlen(command) == strlen("clear") || strlen(command) == strlen("cls")) {
-                    for(int i=0; i<25; ++i) shell_putchar('\n');
-                 } else {
+                if (strlen(command) == strlen("clear") || strlen(command) == strlen("cls")) {
+                    shell_clear_screen();
+                } else {
                     shell_putstring("Perintah tidak dikenal: ");
                     shell_putstring(command);
                     shell_putchar('\n');
-                 }
+                }
+            } else if (strcmp(command, "badapple", strlen("badapple")) == 0 && strlen(command) == strlen("badapple")) {
+                badapple();
             } else {
                 shell_putstring("Perintah tidak dikenal: ");
                 shell_putstring(command);

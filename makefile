@@ -83,12 +83,13 @@ user-shell:
 	@$(ASM) $(AFLAGS) $(SOURCE_FOLDER)/user/crt0.s -o crt0.o
 	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/user/user-shell.c -o user-shell.o
 	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/stdlib/string.c -o string.o
-	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command.c -o command.o 
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command.c -o command.o
+	@$(CC) $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/badapple.c -o badapple.o
 	@$(LIN) -T $(SOURCE_FOLDER)/user/user-linker.ld -melf_i386 --oformat=binary \
-		crt0.o user-shell.o string.o command.o -o $(OUTPUT_FOLDER)/shell
+		crt0.o user-shell.o string.o command.o badapple.o -o $(OUTPUT_FOLDER)/shell
 	@echo Linking object shell object files and generate flat binary...
 	@$(LIN) -T $(SOURCE_FOLDER)/user/user-linker.ld -melf_i386 --oformat=elf32-i386 \
-		crt0.o user-shell.o string.o command.o -o $(OUTPUT_FOLDER)/shell_elf
+		crt0.o user-shell.o string.o command.o badapple.o -o $(OUTPUT_FOLDER)/shell_elf
 	@echo Linking object shell object files and generate ELF32 for debugging...
 	@size --target=binary $(OUTPUT_FOLDER)/shell
 	@rm -f *.o
@@ -114,3 +115,9 @@ insert-hello: inserter
 	@cp other/hello.txt $(OUTPUT_FOLDER)/hello.txt
 	@cd $(OUTPUT_FOLDER); ./inserter hello.txt 2 $(DISK_NAME).bin
 	@rm $(OUTPUT_FOLDER)/hello.txt
+
+insert-abc: inserter
+	@echo Inserting abc.txt into root directory...
+	@cp other/abc $(OUTPUT_FOLDER)/abc
+	@cd $(OUTPUT_FOLDER); ./inserter abc 2 $(DISK_NAME).bin
+	@rm $(OUTPUT_FOLDER)/abc

@@ -1,9 +1,10 @@
 #ifndef BADAPPLE_H
 #define BADAPPLE_H
 
-#define FILE_SIZE 2200000
+#define FILE_SIZE 101376
 #define FRAME_SIZE 12*41
 #define CYCLES_PER_MS 10000
+#define FRAME_DELAY_MS 33000
 
 #include "../user/user-shell.h"
 

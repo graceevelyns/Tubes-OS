@@ -63,13 +63,13 @@
             "command": "cp",
             "args": [
                 "${workspaceFolder}/other/badapple",
-                "${workspaceFolder}/bin/badapple" // Assumes OUTPUT_FOLDER is ${workspaceFolder}/bin
+                "${workspaceFolder}/bin/badapple"
             ],
             "problemMatcher": []
         },
         {
             "label": "Prepare for insert-badapple debug",
-            "dependsOrder": "sequence", // Ensures tasks run in order
+            "dependsOrder": "sequence",
             "dependsOn": [
                 "Build inserter",
                 "Copy badapple to output folder"
@@ -81,7 +81,7 @@
             "type": "shell",
             "command": "rm",
             "args": [
-                "${workspaceFolder}/bin/badapple" // Assumes OUTPUT_FOLDER is ${workspaceFolder}/bin
+                "${workspaceFolder}/bin/badapple"
             ],
             "problemMatcher": []
         }
