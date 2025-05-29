@@ -866,6 +866,7 @@ int8_t write(struct EXT2DriverRequest *request) {
                 entry = (struct EXT2DirectoryEntry *)dir_buffer; // Reset entry ke awal blok baru
                 current_processing_offset = 0; // Reset offset untuk blok baru
             } else {
+                current_inode_block_index--;
                 break; // Tidak ada blok berikutnya, keluar dari loop
             }
         }
@@ -978,9 +979,11 @@ int8_t write(struct EXT2DriverRequest *request) {
                 parent_inode_struct.i_block[parent_inode_struct.i_blocks] = new_block; // Tambahkan blok baru ke inode direktori induk 
                 parent_inode_struct.i_blocks++;
                 parent_inode_struct.i_size += BLOCK_SIZE; // Tambah ukuran direktori induk
+                memset(dir_buffer, 0, BLOCK_SIZE); // Kosongkan buffer untuk blok baru
                 write_blocks(dir_buffer, new_block, 1); // Tulis blok baru yang kosong
+                sync_node(&parent_inode_struct, request->parent_inode);
                 current_processing_offset = 0; // Reset offset untuk blok baru
-
+                read_inode_block_at(&parent_inode_struct, dir_buffer, parent_inode_struct.i_blocks - 1); // Baca blok baru ke dir_buffer
                 // block baru sudah dialokasikan dan pasti kosong, jadi new_entry_spot_in_dir bisa langsung diisi dan langsung keluar dari loop
                 new_entry_spot_in_dir = (struct EXT2DirectoryEntry *)dir_buffer; // Mulai dari awal blok baru
                 prev_entry_in_dir = NULL; // Tidak ada entri sebelumnya di blok baru
@@ -1022,7 +1025,7 @@ int8_t write(struct EXT2DriverRequest *request) {
                 parent_inode_struct.i_size = BLOCK_SIZE; // Set ukuran direktori induk
             }
 
-            write_blocks(dir_buffer, parent_inode_struct.i_block[0], 1);
+            write_blocks(dir_buffer, parent_inode_struct.i_block[parent_inode_struct.i_blocks-1], 1);
             sync_node(&parent_inode_struct, request->parent_inode);
 
 

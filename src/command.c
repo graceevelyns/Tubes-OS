@@ -32,11 +32,11 @@ void shell_putint(int num) {
 }
 
 CurrentDirectoryState cwd_state; 
-uint8_t fs_op_buffer[BLOCK_SIZE * 256]; 
+uint8_t fs_op_buffer[BLOCK_SIZE * 60];
 
 void init_cwd(uint32_t root_inode_num) {
     cwd_state.current_inode = root_inode_num;
-    strncpy("/", cwd_state.current_path, PATH_MAX - 1); 
+    strncpy("/", cwd_state.current_path, PATH_MAX - 1);
     cwd_state.current_path[PATH_MAX -1] = '\0'; 
 }
 
