@@ -66,6 +66,9 @@ void shell_putchar(char c) {
     syscall(SYSCALL_PUTS_CHAR, (uint32_t)c, DEFAULT_COLOR_ATTR, 0);
 }
 
+void shell_put_clock(char *hour, char *minutes, char *seconds) {
+    syscall(14, (uint32_t)hour, (uint32_t)minutes, (uint32_t)seconds);
+}
 
 int main(void) {
     init_cwd(EXT2_ROOT_INO);
@@ -182,6 +185,8 @@ int main(void) {
                     shell_putstring(command);
                     shell_putchar('\n');
                  }
+            } else if (strcmp(command, "clock", strlen("clock")) == 0 && strlen(command) == strlen("clock")) {
+                cmd_clock();
             } else {
                 shell_putstring("Perintah tidak dikenal: ");
                 shell_putstring(command);

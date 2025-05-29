@@ -1,9 +1,12 @@
 #include "header/interrupt/interrupt.h"
 #include "header/interrupt/idt.h"
+#include "header/driver/vga.h"
 #include "header/cpu/portio.h"
 #include "header/driver/keyboard.h"
 #include "header/filesystem/ext2.h"
 #include "header/console/console.h"
+#include "header/process/process.h"
+#include "header/scheduler/scheduler.h"
 
 void io_wait(void) {
     out(0x80, 0);
@@ -93,6 +96,56 @@ void syscall(struct InterruptFrame frame) {
         case 7: 
             keyboard_state_activate();
             break;
+        case 10:
+            // exit syscall
+            break;
+        case 11:
+            // exec syscall
+            *((int8_t *)frame.cpu.general.ecx) = process_create_user_process(*(struct EXT2DriverRequest *)frame.cpu.general.ebx);
+            break;
+        case 12:
+            // ps syscall
+            for (int i = 0; i < PROCESS_COUNT_MAX; i++) {
+                if (_process_list[i].metadata.pid != 0) {
+                    char *pid_str = int_to_string(_process_list[i].metadata.pid);
+
+                    console_putstring("Process ID: ");
+                    console_putstring(pid_str);
+                    console_putstring("\n");
+
+                    char *state_str = _process_list[i].metadata.state == PROCESS_STATE_RUNNING ? "Running" : "Ready";
+                    console_putstring("Process State: ");
+                    console_putstring(state_str);
+                    console_putstring("\n");
+
+                    char *name_str = _process_list[i].metadata.name;
+                    console_putstring("Process Name: ");
+                    console_putstring(name_str);
+                    console_putstring("\n");
+                }
+            }
+            break;
+        case 13:
+            uint32_t args = frame.cpu.general.ebx;
+            bool found = false;
+            for (int i = 0; i < 16; i++) {
+                if (_process_list[i].metadata.pid == args) {
+                    process_destroy(args);
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                *((int8_t *)frame.cpu.general.ecx) = (int32_t)1;
+            }
+            else
+                *((int8_t *)frame.cpu.general.ecx) = (int32_t)0;
+            break;
+        case 14:
+            put_clock((char *)frame.cpu.general.ebx, (char *)frame.cpu.general.ecx, (char *)frame.cpu.general.edx);
+            break;
+        case 15:
+            read_cmos_time((uint8_t *)frame.cpu.general.ebx, (uint8_t *)frame.cpu.general.ecx, (uint8_t *)frame.cpu.general.edx);    
     }
 }
 
