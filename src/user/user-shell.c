@@ -44,33 +44,33 @@ void shell_putchar(char c) {
 int main(void) {
     init_cwd(EXT2_ROOT_INO);
 
-    struct BlockBuffer      bl[BLOCK_COUNT]   = {0};
-    struct EXT2DriverRequest request = {
-        .buf                   = &bl,
-        .name                  = "shell",
-        .parent_inode                 = 2,
-        .buffer_size           = BLOCK_SIZE * BLOCK_COUNT,
-        .name_len = 5,
-    };
-    int8_t retcode;
-    syscall(SYSCALL_READ_FILE, (uint32_t) &request, (uint32_t) &retcode, 0);
-    if (retcode != 0) {
-        // shell_putstring("owo\n");
-        shell_putstring("error: ");
-        if (retcode == 1) {
-            shell_putstring("not a file");
-        } else if (retcode == 2) {
-            shell_putstring("not enough buffer");
-        } else if (retcode == 3) {
-            shell_putstring("not found");
-        } else if (retcode == 4) {
-            shell_putstring("parent folder invalid");
-        } else if (retcode == -1) {
-            shell_putstring("unknown");
-        }
-        shell_putstring("\n");
-        return -1;
-    }
+    // struct BlockBuffer      bl[BLOCK_COUNT]   = {0};
+    // struct EXT2DriverRequest request = {
+    //     .buf                   = &bl,
+    //     .name                  = "shell",
+    //     .parent_inode                 = 2,
+    //     .buffer_size           = BLOCK_SIZE * BLOCK_COUNT,
+    //     .name_len = 5,
+    // };
+    // int8_t retcode;
+    // syscall(SYSCALL_READ_FILE, (uint32_t) &request, (uint32_t) &retcode, 0);
+    // if (retcode != 0) {
+    //     // shell_putstring("owo\n");
+    //     shell_putstring("error: ");
+    //     if (retcode == 1) {
+    //         shell_putstring("not a file");
+    //     } else if (retcode == 2) {
+    //         shell_putstring("not enough buffer");
+    //     } else if (retcode == 3) {
+    //         shell_putstring("not found");
+    //     } else if (retcode == 4) {
+    //         shell_putstring("parent folder invalid");
+    //     } else if (retcode == -1) {
+    //         shell_putstring("unknown");
+    //     }
+    //     shell_putstring("\n");
+    //     return -1;
+    // }
 
     syscall(SYSCALL_KEYBOARD_ACTIVATE, 0, 0, 0);
     shell_putstring("Welcome to the User Shell!\n");
@@ -160,6 +160,9 @@ int main(void) {
                 shell_putstring("rm         : Remove a file\n");
                 shell_putstring("mv         : Move a file\n");
                 shell_putstring("find       : Search for a file\n");
+                shell_putstring("exec       : Execute a program\n");
+                shell_putstring("ps         : List running processes\n");
+                shell_putstring("kill       : Terminate a process by PID\n");
                 shell_putstring("clear      : Clear the screen\n");
                 shell_putstring("help       : Display this help message\n");
             } else if (strcmp(command, "exec", strlen("exec")) == 0 && strlen(command) == strlen("exec")) {
@@ -170,6 +173,12 @@ int main(void) {
                 }
             } else if (strcmp(command, "ps", strlen("ps")) == 0 && strlen(command) == strlen("ps")) {
                 cmd_ps();
+            } else if (strcmp(command, "kill", strlen("kill")) == 0 && strlen(command) == strlen("kill")) {
+                if (token_count > 1) {
+                    cmd_kill(shell_tokens[1]);
+                } else {
+                    shell_putstring("kill: missing operand (PID)\n");
+                }
             } else {
                 shell_putstring("Not found: ");
                 shell_putstring(command);

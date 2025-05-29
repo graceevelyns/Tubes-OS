@@ -140,26 +140,32 @@ void syscall(struct InterruptFrame frame) {
             break;
         case 13:
             // kill syscall
-            uint32_t args = frame.cpu.general.ebx;
-            bool found = false;
-            for (int i = 0; i < 16; i++) {
-                if (_process_list[i].metadata.pid == args) {
-                    process_destroy(args);
-                    found = true;
-                    break;
+            {
+                uint32_t args = frame.cpu.general.ebx;
+                bool found = false;
+                for (int i = 0; i < 16; i++) {
+                    if (_process_list[i].metadata.pid == args) {
+                        process_destroy(args);
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) {
+                    *((int8_t *)frame.cpu.general.ecx) = (int32_t)1;
+                } else {
+                    *((int8_t *)frame.cpu.general.ecx) = (int32_t)0;
                 }
             }
-            if (!found) {
-                *((int8_t *)frame.cpu.general.ecx) = (int32_t)1;
-            }
-            else
-                *((int8_t *)frame.cpu.general.ecx) = (int32_t)0;
             break;
-        // case 14:
-        //     put_clock((char *)frame.cpu.general.ebx, (char *)frame.cpu.general.ecx, (char *)frame.cpu.general.edx);
-        //     break;
-        // case 15:
-        //     read_cmos_time((uint8_t *)frame.cpu.general.ebx, (uint8_t *)frame.cpu.general.ecx, (uint8_t *)frame.cpu.general.edx);    
+        case 14:
+            // for console_putstringat syscall
+            {
+                uint32_t x = frame.cpu.index.edi;
+                uint32_t y = frame.cpu.index.esi;
+                const char *str = (const char *)frame.cpu.general.ebx;
+                console_putstring_at(str, x, y);
+            }
+            break;
     }
 }
 
