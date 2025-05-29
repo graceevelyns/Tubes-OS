@@ -7,6 +7,7 @@
 #include "header/console/console.h"
 #include "header/process/process.h"
 #include "header/scheduler/scheduler.h"
+#include "header/common.h"
 
 void io_wait(void) {
     out(0x80, 0);
@@ -64,37 +65,49 @@ void set_tss_kernel_current_stack(void) {
 
 void syscall(struct InterruptFrame frame) {
     switch (frame.cpu.general.eax) {
-        case 0:
-            *((int8_t*) frame.cpu.general.ecx) = read(
-                *(struct EXT2DriverRequest*) frame.cpu.general.ebx
-            );
+        case SYSCALL_READ_FILE:
+            {
+                uint32_t kernel_actual_size_read = 0;
+                *((int8_t*) frame.cpu.general.ecx) = read(
+                    (struct EXT2DriverRequest*) frame.cpu.general.ebx,
+                    &kernel_actual_size_read
+                );
+                if (*((int8_t*) frame.cpu.general.ecx) == 0) {
+                    *((uint32_t*) frame.cpu.general.edx) = kernel_actual_size_read;
+                } else {
+                    *((uint32_t*) frame.cpu.general.edx) = 0;
+                }
+            }
             break;
-        case 1:
+        case SYSCALL_READ_DIRECTORY:
             *((int8_t*) frame.cpu.general.ecx) = read_directory(
                 (struct EXT2DriverRequest*) frame.cpu.general.ebx
             );
             break;
-        case 2:
+        case SYSCALL_WRITE_FILE:
             *((int8_t*) frame.cpu.general.ecx) = write(
                 (struct EXT2DriverRequest*) frame.cpu.general.ebx
             );
             break;
-        case 3:
+        case SYSCALL_DELETE_ENTRY:
             *((int8_t*) frame.cpu.general.ecx) = delete(
                 *(struct EXT2DriverRequest*) frame.cpu.general.ebx
             );
             break;
-        case 4:
+        case SYSCALL_GET_KEYBOARD_BUF:
             *((bool*)frame.cpu.general.edx) = get_keyboard_buffer((char*) frame.cpu.general.ebx, frame.cpu.general.ecx);
             break;
-        case 5:
+        case SYSCALL_PUTS_CHAR:
             console_putchar((char)frame.cpu.general.ebx);
             break;
-        case 6:
+        case SYSCALL_PUTS:
             console_putstring((const char*)(frame.cpu.general.ebx));
             break;
-        case 7: 
+        case SYSCALL_KEYBOARD_ACTIVATE: 
             keyboard_state_activate();
+            break;
+        case SYSCALL_CLEAR_SCREEN:
+            console_clear();
             break;
         case 10:
             // exit syscall

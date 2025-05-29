@@ -6,17 +6,14 @@
 #include "../console/console.h"
 #include "../stdlib/string.h"
 
-// Definisi path maksimum jika belum ada
 #ifndef PATH_MAX
 #define PATH_MAX 256
 #endif
 
 #ifndef FILENAME_MAX
-#define FILENAME_MAX 255 // Batas umum untuk ext2
+#define FILENAME_MAX 255
 #endif
 
-// Struktur untuk menyimpan informasi direktori kerja saat ini
-// Anda mungkin perlu menyesuaikan ini berdasarkan bagaimana OS Anda melacak CWD
 typedef struct {
     uint32_t current_inode;
     char current_path[PATH_MAX];
