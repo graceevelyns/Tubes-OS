@@ -56,7 +56,8 @@ int32_t process_create_user_process(struct EXT2DriverRequest request) {
     paging_allocate_user_page_frame(new_page_dir, request.buf); // allocate the page frame for the entrypoint
     paging_use_page_directory(new_pcb->context.page_directory_virtual_addr); // switch to the new page directory
 
-    retcode = read(request);
+    uint32_t nol = 0;
+    retcode = read(&request, &nol);
 
     paging_use_page_directory(old_page_dir);
 
@@ -68,6 +69,9 @@ int32_t process_create_user_process(struct EXT2DriverRequest request) {
     // initialize the new PCB
     new_pcb->metadata.state = PROCESS_STATE_READY;
 
+    uint32_t user_stack_top = 0x800000;
+    paging_allocate_user_page_frame(new_page_dir, (void*)(user_stack_top - PAGE_FRAME_SIZE));
+
     new_pcb->context.eflags |= CPU_EFLAGS_BASE_FLAG | CPU_EFLAGS_FLAG_INTERRUPT_ENABLE;
 
     // eip
@@ -78,8 +82,8 @@ int32_t process_create_user_process(struct EXT2DriverRequest request) {
             .esi = 0,
         },
         .stack = {
-            .ebp = 0x0,
-            .esp = (1 << 2) - 4,
+            .ebp = user_stack_top,
+            .esp = user_stack_top,
         },
         .general = {
             .ebx = 0,
