@@ -795,7 +795,69 @@ void cmd_find(const char *name) {
     cmd_find_recursive(name, EXT2_ROOT_INO, "/"); 
 }
 
+void cmd_exec(const char *filename) {
+    if (!filename || strlen(filename) == 0) {
+        _shell_console_putstring("exec: Invalid Argument\n");
+        _shell_console_putstring("exec: exec <file_name>\n");
+        return;
+    }
+
+    uint32_t file_inode;
+    bool is_dir;
+    if (!get_inode_from_path(filename, cwd_state.current_inode, &file_inode, &is_dir, NULL) || is_dir) {
+        _shell_console_putstring("exec: file not found or is a directory: ");
+        _shell_console_putstring(filename);
+        _shell_console_putchar('\n');
+        return;
+    }
+
+    char parent_path[PATH_MAX], name[FILENAME_MAX];
+    if (!parse_path_basename(filename, parent_path, name)) {
+        _shell_console_putstring("exec: error parsing path\n");
+        return;
+    }
+
+    uint32_t parent_inode;
+    bool parent_is_dir;
+    uint32_t base_inode = (filename[0] == '/') ? EXT2_ROOT_INO : cwd_state.current_inode;
+    if (!get_inode_from_path(parent_path, base_inode, &parent_inode, &parent_is_dir, NULL) || !parent_is_dir) {
+        _shell_console_putstring("exec: parent directory invalid\n");
+        return;
+    }
+
+    struct EXT2DriverRequest req = {
+        .parent_inode = parent_inode,
+        .name = name,
+        .name_len = strlen(name),
+        .buf = fs_op_buffer,
+        .buffer_size = sizeof(fs_op_buffer),
+        .is_directory = false,
+    };
+    
+    int8_t retcode;
+    uint32_t actual_file_size = 0;
+    
+    syscall(SYSCALL_READ_FILE, (uint32_t)&req, (uint32_t)&retcode, (uint32_t)&actual_file_size);
+
+    if (retcode != 0) {
+        _shell_console_putstring("exec: failed to read file: ");
+        _shell_console_putstring(filename);
+        _shell_console_putstring(". Error code: ");
+        _shell_console_putchar(retcode + '0');
+        _shell_console_putchar('\n');
+        return;
+    }
+
+    syscall(11, (uint32_t)fs_op_buffer, (uint32_t)actual_file_size, 0);
+}
+
+void cmd_ps() {
+    _shell_console_putstring("Process List:\n");
+    syscall(12, 0, 0, 0);
+}
+
 void cmd_clock() {
+    // Cari inode file "clock" di root
     uint32_t clock_inode;
     bool is_dir;
     if (!get_inode_from_path("/clock", EXT2_ROOT_INO, &clock_inode, &is_dir, NULL) || is_dir) {
@@ -803,6 +865,7 @@ void cmd_clock() {
         return;
     }
 
+    // Baca file clock ke buffer
     struct EXT2DriverRequest req = {
         .parent_inode = EXT2_ROOT_INO,
         .name = "clock",
@@ -811,13 +874,20 @@ void cmd_clock() {
         .buffer_size = sizeof(fs_op_buffer),
         .is_directory = false,
     };
+    
     int8_t retcode;
-    syscall(SYSCALL_READ_FILE, (uint32_t)&req, (uint32_t)&retcode, 0);
+    uint32_t actual_file_size = 0;
+    
+    // Read file content
+    syscall(SYSCALL_READ_FILE, (uint32_t)&req, (uint32_t)&retcode, (uint32_t)&actual_file_size);
 
     if (retcode != 0) {
-        _shell_console_putstring("clock: gagal membaca file clock.\n");
+        _shell_console_putstring("clock: gagal membaca file clock. Error code: ");
+        _shell_console_putchar(retcode + '0');
+        _shell_console_putchar('\n');
         return;
     }
 
-    syscall(11, (uint32_t)fs_op_buffer, 0, 0);
+    // Eksekusi file clock sebagai user program
+    syscall(11, (uint32_t)fs_op_buffer, (uint32_t)actual_file_size, 0);
 }
