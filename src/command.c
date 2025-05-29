@@ -794,3 +794,30 @@ void cmd_find_recursive(const char *name_to_find, uint32_t current_dir_inode_num
 void cmd_find(const char *name) {
     cmd_find_recursive(name, EXT2_ROOT_INO, "/"); 
 }
+
+void cmd_clock() {
+    uint32_t clock_inode;
+    bool is_dir;
+    if (!get_inode_from_path("/clock", EXT2_ROOT_INO, &clock_inode, &is_dir, NULL) || is_dir) {
+        _shell_console_putstring("clock: file 'clock' tidak ditemukan di root atau bukan file.\n");
+        return;
+    }
+
+    struct EXT2DriverRequest req = {
+        .parent_inode = EXT2_ROOT_INO,
+        .name = "clock",
+        .name_len = 5,
+        .buf = fs_op_buffer,
+        .buffer_size = sizeof(fs_op_buffer),
+        .is_directory = false,
+    };
+    int8_t retcode;
+    syscall(SYSCALL_READ_FILE, (uint32_t)&req, (uint32_t)&retcode, 0);
+
+    if (retcode != 0) {
+        _shell_console_putstring("clock: gagal membaca file clock.\n");
+        return;
+    }
+
+    syscall(11, (uint32_t)fs_op_buffer, 0, 0);
+}

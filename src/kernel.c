@@ -7,11 +7,11 @@
 #include "header/interrupt/interrupt.h"
 #include "header/driver/keyboard.h"
 #include "header/filesystem/ext2.h"
-// #include "header/stdlib/string.h"
-// #include "header/command/command.h"
-// #include "header/process/process.h"
-// #include "header/scheduler/scheduler.h"
-// #include "header/scheduler/pcb.h"
+#include "header/stdlib/string.h"
+#include "header/command/command.h"
+#include "header/process/process.h"
+#include "header/scheduler/scheduler.h"
+#include "header/scheduler/pcb.h"
 
 // struct BlockBuffer block_buffer;
 // #define MAX_INPUT_TOKENS 10
@@ -111,7 +111,7 @@ void kernel_setup(void) {
     struct EXT2DriverRequest request = {
         .buf                   = (uint8_t*) 0,
         .name                  = "shell",
-        .parent_inode                 = 2,
+        .parent_inode          = 2,
         .buffer_size           = 0x100000,
         .name_len              = 5,
         .is_directory          = false,
@@ -189,6 +189,10 @@ void kernel_setup(void) {
 
     set_tss_kernel_current_stack();
     kernel_execute_user_program((uint8_t*) 0);
+    // Create init process and execute it
+    process_create_user_process(request);
+    scheduler_init();
+    scheduler_switch_to_next_process();
 
 //                 if (strcmp(command, "cd", strlen("cd")) == 0 && strlen(command) == strlen("cd")) {
 //                     if (token_count > 1) {

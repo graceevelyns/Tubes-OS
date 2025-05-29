@@ -2,6 +2,7 @@
 #include "header/memory/paging.h"
 #include "header/stdlib/string.h"
 #include "header/cpu/gdt.h"
+#include "header/scheduler/scheduler.h"
 
 
 
@@ -48,37 +49,102 @@ int32_t process_create_user_process(struct EXT2DriverRequest request) {
 
     new_pcb->metadata.pid = process_generate_new_pid();
 
+    struct PageDirectory *old_page_dir = paging_get_current_page_directory_addr();
+    struct PageDirectory *new_page_dir = paging_create_new_page_directory();
+
+    new_pcb->context.page_directory_virtual_addr = new_page_dir;
+    paging_allocate_user_page_frame(new_page_dir, request.buf); // allocate the page frame for the entrypoint
+    paging_use_page_directory(new_pcb->context.page_directory_virtual_addr); // switch to the new page directory
+
+    retcode = read(request);
+
+    paging_use_page_directory(old_page_dir);
+
+    if (retcode != 0) {
+        retcode = PROCESS_CREATE_FAIL_FS_READ_FAILURE;
+        goto exit_cleanup;
+    }
+
+    // initialize the new PCB
+    new_pcb->metadata.state = PROCESS_STATE_READY;
+
+    new_pcb->context.eflags |= CPU_EFLAGS_BASE_FLAG | CPU_EFLAGS_FLAG_INTERRUPT_ENABLE;
+
+    // eip
+    new_pcb->context.eip = (uint32_t)request.buf;
+    new_pcb->context.cpu = (struct CPURegister) {
+        .index = {
+            .edi = 0,
+            .esi = 0,
+        },
+        .stack = {
+            .ebp = 0x0,
+            .esp = (1 << 2) - 4,
+        },
+        .general = {
+            .ebx = 0,
+            .edx = 0,
+            .ecx = 0,
+            .eax = 0,
+        },
+        .segment = {
+            .ds = GDT_USER_DATA_SEGMENT_SELECTOR | 0x3,
+            .es = GDT_USER_DATA_SEGMENT_SELECTOR | 0x3,
+            .fs = GDT_USER_DATA_SEGMENT_SELECTOR | 0x3,
+            .gs = GDT_USER_DATA_SEGMENT_SELECTOR | 0x3,
+        },
+    };
+
+    new_pcb->context.cs = 0x18 | 0x3;
+
+    pcb_enque(&pcb_queue, new_pcb);
+
+    memset(new_pcb->metadata.name, 0, PROCESS_NAME_LENGTH_MAX);
+    memcpy(new_pcb->metadata.name, request.name, 8);
+
 exit_cleanup:
     return retcode;
 }
 
 bool process_destroy(uint32_t pid) {
-    if (pid == 0) {
+    if (pid == 0 || pid >= PROCESS_COUNT_MAX) {
         return false;
     }
 
     struct ProcessControlBlock *pcb = NULL;
-    int8_t index;
+    int8_t index = -1;
 
-    for (int i = 0; i < PROCESS_COUNT_MAX; i++) {
-        if (_process_list[i].metadata.pid == pid && process_manager_state.process_map[pid - 1]) {
+    for (int i = 0; i < PROCESS_COUNT_MAX; ++i)
+    {
+        if (_process_list[i].metadata.pid == pid) {
             pcb = &_process_list[i];
             index = i;
             break;
         }
     }
 
-    // TODO:
-    // tambahkan untuk pcb nanti di scheduler
-
-    paging_free_user_page_frame(pcb->context.page_directory_virtual_addr, 0x0); // free the user stack page frame
-    paging_free_page_directory(pcb->context.page_directory_virtual_addr); // free the page directory
-    
-    if (!pcb || !process_manager_state.process_map[pid - 1]) {
-        return false; // process not found
+    if (pcb == NULL) {
+        return false;
     }
-    
-    _process_list[index] = (struct ProcessControlBlock){0};
+
+    for (int i = 0; i < pcb_queue.count; ++i) {
+        if (pcb_queue.element[i] == pcb) {
+            for (int j = i; j < pcb_queue.count - 1; ++j) {
+                pcb_queue.element[j] = pcb_queue.element[j + 1];
+            }
+            pcb_queue.element[pcb_queue.count - 1] = NULL;
+            pcb_queue.count--;
+            break;
+        }
+    }
+
+    // free memory used by the process
+    paging_free_user_page_frame(pcb->context.page_directory_virtual_addr, 0x0);
+
+    // free page directory
+    paging_free_page_directory(pcb->context.page_directory_virtual_addr);
+
+    _process_list[index] = (struct ProcessControlBlock) {0};
 
     process_manager_state.process_map[pid - 1] = false;
     process_manager_state.active_process_count--;
