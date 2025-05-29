@@ -46,7 +46,7 @@ File system EXT2 [Tag v0.2.1](https://github.com/labsister22/os-2025-keoshanyala
 Paging, User Mode, Shell - [Tag v0.3.1](https://github.com/labsister22/os-2025-keoshanyalahmitos/tree/v0.3.1)
 
 #### Iterasi kedua
-Paging, User Mode, Shell - [Tag v1.4.1](https://github.com/labsister22/os-2025-keoshanyalahmitos/tree/v1.4.1)
+Paging, User Mode, Shell - [Tag v1.4.2](https://github.com/labsister22/os-2025-keoshanyalahmitos/tree/v1.4.1)
 
 ![](milestone0x11.gif)
 
