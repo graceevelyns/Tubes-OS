@@ -71,22 +71,7 @@ void shell_putchar_colored(char c, uint8_t fg, uint8_t bg) {
     syscall(SYSCALL_SET_COLOR, DEFAULT_FG_COLOR, DEFAULT_BG_COLOR, 0);
 }
 
-void shell_putint(int num) {
-    char buffer[12]; // Enough for 32-bit int
-    int len = 0;
-    if (num < 0) {
-        shell_putchar('-');
-        num = -num;
-    }
-    do {
-        buffer[len++] = (num % 10) + '0';
-        num /= 10;
-    } while (num > 0);
-    
-    for (int i = len - 1; i >= 0; i--) {
-        shell_putchar(buffer[i]);
-    }
-}
+
 
 void shell_putint_colored(int num, uint8_t fg, uint8_t bg) {
     syscall(SYSCALL_SET_COLOR, (uint32_t)fg, (uint32_t)bg, 0);
