@@ -16,8 +16,14 @@
 #define CMOS_REGISTER_MONTH    0x08
 #define CMOS_REGISTER_YEAR     0x09
 
-#include "header/text/framebuffer.h"
-#include "header/interrupt/interrupt.h"
+#include "header/driver/vga_regs.h"
+#include "header/console/console.h"
+#include "header/font/font.h"
+
+#define WIDTH VGA_WIDTH / font.Width
+#define HEIGHT VGA_HEIGHT / font.Height
+#define X_POS (WIDTH - 8)
+#define Y_POS (HEIGHT - 1)
 
 static inline void io_write_byte(uint16_t port, uint8_t value) {
     __asm__ volatile("outb %0, %1" : : "a"(value), "Nd"(port));

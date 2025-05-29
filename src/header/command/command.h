@@ -21,6 +21,13 @@ typedef struct {
 
 extern CurrentDirectoryState cwd_state; // Deklarasi global untuk CWD
 
+/**
+ * @brief put integer to console
+ * 
+ * @param num 
+ */
+void shell_putint(int num);
+
 // --- Deklarasi Fungsi Perintah ---
 
 void hello_world();
@@ -110,6 +117,10 @@ bool get_inode_from_path(const char *path, uint32_t base_inode, uint32_t *result
  * @return true jika parsing berhasil.
  */
 bool parse_path_basename(const char *full_path, char *parent_path, char *name);
+
+void cmd_exec(const char *filename);
+
+void cmd_ps();
 
 void cmd_clock();
 

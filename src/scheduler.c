@@ -6,8 +6,12 @@
 struct PCB pcb_queue = {0};
 
 void scheduler_init(void) {
-    pcb_init(&pcb_queue);
-    activate_timer_interrupt();
+    // init pcb queue
+    struct ProcessControlBlock *new_pcb = pcb_deque(&pcb_queue);
+    if (new_pcb == 0) return; // Safety check: do nothing if queue is empty
+    paging_use_page_directory(new_pcb->context.page_directory_virtual_addr); // set the page directory for the new process
+    pcb_enque(&pcb_queue, new_pcb); // re-enqueue the new process to the queue
+    new_pcb->metadata.state = PROCESS_STATE_RUNNING; // set the new process state to running
 }
 
 void scheduler_save_context_to_current_running_pcb(struct Context ctx) {
@@ -26,6 +30,9 @@ __attribute__((noreturn)) void scheduler_switch_to_next_process(void) {
     if (next_pcb == 0) {
         if (current_pcb != 0 && (current_pcb->metadata.state == PROCESS_STATE_RUNNING || current_pcb->metadata.state == PROCESS_STATE_READY)) {
             next_pcb = current_pcb;
+        } else {
+            // No process to run, halt or loop forever
+            while (1) { __asm__("hlt"); }
         }
     }
 

@@ -7,13 +7,14 @@
 #include "header/common.h"
 
 #define CONSOLE_COLS (VGA_WIDTH / font.Width)   
-#define CONSOLE_ROWS (VGA_HEIGHT / font.Height) 
+#define CONSOLE_ROWS (VGA_HEIGHT / font.Height)
 
 // State 
 static uint8_t cursor_row = 0;
 static uint8_t cursor_col = 0;
-static uint8_t current_fg_color = DEFAULT_FG_COLOR;
-static uint8_t current_bg_color = DEFAULT_BG_COLOR;
+static uint8_t current_fg_color = 188; // default: Dark Red
+static uint8_t current_bg_color = 4; // default: White
+static uint8_t current_cursor_color = 188; // default: White
 
 // --- Cursor ---
 static void console_draw_cursor() {
@@ -30,7 +31,7 @@ static void console_draw_cursor() {
 
     for (uint8_t y_offset = font_height - cursor_thickness; y_offset < font_height; y_offset++) {
         for (uint8_t x_offset = 0; x_offset < font_max_width; x_offset++) {
-            vga_put_pixel(base_px + x_offset, base_py + y_offset, current_fg_color);
+            vga_put_pixel(base_px + x_offset, base_py + y_offset, current_cursor_color);
         }
     }
 }
@@ -67,14 +68,14 @@ void console_putchar(char c) {
     } else if (c == '\r') {
         cursor_col = 0;
     } else if (c == '\b') {
-         if (cursor_col > 0) {
+        if (cursor_col > 0) {
             cursor_col--;
             console_draw_char_at(cursor_row, cursor_col, ' ', current_fg_color, current_bg_color);
-         } else if (cursor_row > 0) {
+        } else if (cursor_row > 0) {
             cursor_row--;
             cursor_col = CONSOLE_COLS - 1;
             console_draw_char_at(cursor_row, cursor_col, ' ', current_fg_color, current_bg_color);
-         }
+        }
     }
     // TODO: Handle tab '\t'
     else {
@@ -93,9 +94,20 @@ void console_putchar(char c) {
     console_draw_cursor();
 }
 
+void console_putchar_at(char c, uint8_t row, uint8_t col) {
+    console_draw_char_at(row, col, c, current_fg_color, current_bg_color);
+}
+
 void console_putstring(const char* str) {
     while (*str) {
         console_putchar(*str++);
+    }
+}
+
+void console_putstring_at(const char* str, uint8_t row, uint8_t col) {
+    size_t len = strlen(str);
+    for (size_t i = 0; i < len; i++) {
+        console_draw_char_at(row, col + i, str[i], current_fg_color, current_bg_color);
     }
 }
 

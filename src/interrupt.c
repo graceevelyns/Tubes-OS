@@ -109,6 +109,9 @@ void syscall(struct InterruptFrame frame) {
         case SYSCALL_CLEAR_SCREEN:
             console_clear();
             break;
+        case SYSCALL_SET_COLOR:
+            console_set_color((uint8_t) frame.cpu.general.ebx, (uint8_t) frame.cpu.general.ecx);
+            break;
         case 10:
             // exit syscall
             break;
@@ -122,23 +125,24 @@ void syscall(struct InterruptFrame frame) {
                 if (_process_list[i].metadata.pid != 0) {
                     char *pid_str = int_to_string(_process_list[i].metadata.pid);
 
-                    console_putstring("Process ID: ");
+                    console_putstring("Process ID       : ");
                     console_putstring(pid_str);
                     console_putstring("\n");
 
                     char *state_str = _process_list[i].metadata.state == PROCESS_STATE_RUNNING ? "Running" : "Ready";
-                    console_putstring("Process State: ");
+                    console_putstring("Process State    : ");
                     console_putstring(state_str);
                     console_putstring("\n");
 
                     char *name_str = _process_list[i].metadata.name;
-                    console_putstring("Process Name: ");
+                    console_putstring("Process Name     : ");
                     console_putstring(name_str);
                     console_putstring("\n");
                 }
             }
             break;
         case 13:
+            // kill syscall
             uint32_t args = frame.cpu.general.ebx;
             bool found = false;
             for (int i = 0; i < 16; i++) {
@@ -154,11 +158,11 @@ void syscall(struct InterruptFrame frame) {
             else
                 *((int8_t *)frame.cpu.general.ecx) = (int32_t)0;
             break;
-        case 14:
-            put_clock((char *)frame.cpu.general.ebx, (char *)frame.cpu.general.ecx, (char *)frame.cpu.general.edx);
-            break;
-        case 15:
-            read_cmos_time((uint8_t *)frame.cpu.general.ebx, (uint8_t *)frame.cpu.general.ecx, (uint8_t *)frame.cpu.general.edx);    
+        // case 14:
+        //     put_clock((char *)frame.cpu.general.ebx, (char *)frame.cpu.general.ecx, (char *)frame.cpu.general.edx);
+        //     break;
+        // case 15:
+        //     read_cmos_time((uint8_t *)frame.cpu.general.ebx, (uint8_t *)frame.cpu.general.ecx, (uint8_t *)frame.cpu.general.edx);    
     }
 }
 
@@ -176,8 +180,38 @@ void activate_timer_interrupt(void) {
 
 void main_interrupt_handler(struct InterruptFrame frame) {
     switch (frame.int_number) {
+        case (PIC1_OFFSET + IRQ_TIMER):
+            {
+                struct Context ctx = {
+                    .cpu = frame.cpu,
+                    .eip = frame.int_stack.eip,
+                    .eflags = frame.int_stack.eflags,
+                    .cs = frame.int_stack.cs,
+                    .page_directory_virtual_addr = process_get_current_running_pcb_pointer() ? 
+                        process_get_current_running_pcb_pointer()->context.page_directory_virtual_addr : NULL
+                };
+                scheduler_save_context_to_current_running_pcb(ctx);
+                scheduler_switch_to_next_process();
+            }
+            break;
         case (PIC1_OFFSET + IRQ_KEYBOARD):
             keyboard_isr();
+            break;
+        case (0xE):
+            // Handle page fault
+            // The error code is in frame.int_stack.error_code
+            // The address that caused the fault is in frame.int_stack.eip
+            // You can add your own page fault handler here
+            console_putstring("Page Fault: ");
+            console_putstring("Error Code: ");
+            console_putchar(frame.int_stack.error_code + '0');
+            console_putstring(", EIP: ");
+            console_putchar((frame.int_stack.eip & 0xFF000000) >> 24);
+            console_putchar((frame.int_stack.eip & 0x00FF0000) >> 16);
+            console_putchar((frame.int_stack.eip & 0x0000FF00) >> 8);
+            console_putchar(frame.int_stack.eip & 0x000000FF);
+            console_putchar('\n');
+            __asm__("hlt");
             break;
         case (0x30): // System call interrupt
             syscall(frame);

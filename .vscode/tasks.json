@@ -19,7 +19,7 @@
         {
             "type": "shell",
             "label": "Launch QEMU",
-            "command": "echo Starting QEMU&qemu-system-i386 -s -S -drive file=storage.bin,format=raw,if=ide,index=0,media=disk -cdrom OS2025.iso",
+            "command": "echo Starting QEMU&qemu-system-i386 -m 1024M -s -S -drive file=storage.bin,format=raw,if=ide,index=0,media=disk -cdrom OS2025.iso",
             "isBackground": true,
             "dependsOn": "Build OS",
             "options": {
@@ -56,6 +56,34 @@
                 "kind": "build",
                 "isDefault": true
             }
+        },
+        {
+            "label": "Copy badapple to output folder",
+            "type": "shell",
+            "command": "cp",
+            "args": [
+                "${workspaceFolder}/other/badapple",
+                "${workspaceFolder}/bin/badapple"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Prepare for insert-badapple debug",
+            "dependsOrder": "sequence",
+            "dependsOn": [
+                "Build inserter",
+                "Copy badapple to output folder"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Cleanup badapple from output folder",
+            "type": "shell",
+            "command": "rm",
+            "args": [
+                "${workspaceFolder}/bin/badapple"
+            ],
+            "problemMatcher": []
         }
     ],
 }
