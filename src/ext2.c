@@ -556,11 +556,26 @@ bool is_directory_empty(uint32_t inode) {
     uint8_t buffer[BLOCK_SIZE];
     read_blocks(buffer, dir_inode.i_block[0], 1);
     
-    struct EXT2DirectoryEntry *dot = (struct EXT2DirectoryEntry *)buffer;
-    struct EXT2DirectoryEntry *dotdot = get_next_directory_entry(dot);
-    struct EXT2DirectoryEntry *first_child = get_next_directory_entry(dotdot);
+    struct EXT2DirectoryEntry *entry = (struct EXT2DirectoryEntry *)buffer;
+    uint32_t offset = 0;
     
-    return first_child->inode == 0;
+    while (offset < BLOCK_SIZE && offset < dir_inode.i_size) {
+        if (entry->rec_len == 0) break;
+        
+        if (entry->inode != 0) {
+            char *name = get_entry_name(entry);
+            // Skip "." and ".." entries
+            if (!((entry->name_len == 1 && name[0] == '.') ||
+                  (entry->name_len == 2 && name[0] == '.' && name[1] == '.'))) {
+                return false; // Found other entry
+            }
+        }
+        
+        offset += entry->rec_len;
+        entry = get_next_directory_entry(entry);
+    }
+    
+    return true; // Only contains "." and ".."
 }
 
 
