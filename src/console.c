@@ -4,6 +4,7 @@
 #include "header/driver/vga.h" 
 #include "header/stdlib/string.h"   
 #include "header/font/font.h"   
+#include "header/common.h"
 
 #define CONSOLE_COLS (VGA_WIDTH / font.Width)   
 #define CONSOLE_ROWS (VGA_HEIGHT / font.Height) 
@@ -11,8 +12,8 @@
 // State 
 static uint8_t cursor_row = 0;
 static uint8_t cursor_col = 0;
-static uint8_t current_fg_color = 188; // default: Dark Red
-static uint8_t current_bg_color = 4; // default: Dark Red
+static uint8_t current_fg_color = DEFAULT_FG_COLOR;
+static uint8_t current_bg_color = DEFAULT_BG_COLOR;
 
 // --- Cursor ---
 static void console_draw_cursor() {
