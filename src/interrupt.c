@@ -139,6 +139,7 @@ void syscall(struct InterruptFrame frame) {
             }
             break;
         case 13:
+            // kill syscall
             uint32_t args = frame.cpu.general.ebx;
             bool found = false;
             for (int i = 0; i < 16; i++) {
@@ -154,11 +155,11 @@ void syscall(struct InterruptFrame frame) {
             else
                 *((int8_t *)frame.cpu.general.ecx) = (int32_t)0;
             break;
-        case 14:
-            put_clock((char *)frame.cpu.general.ebx, (char *)frame.cpu.general.ecx, (char *)frame.cpu.general.edx);
-            break;
-        case 15:
-            read_cmos_time((uint8_t *)frame.cpu.general.ebx, (uint8_t *)frame.cpu.general.ecx, (uint8_t *)frame.cpu.general.edx);    
+        // case 14:
+        //     put_clock((char *)frame.cpu.general.ebx, (char *)frame.cpu.general.ecx, (char *)frame.cpu.general.edx);
+        //     break;
+        // case 15:
+        //     read_cmos_time((uint8_t *)frame.cpu.general.ebx, (uint8_t *)frame.cpu.general.ecx, (uint8_t *)frame.cpu.general.edx);    
     }
 }
 
@@ -176,6 +177,20 @@ void activate_timer_interrupt(void) {
 
 void main_interrupt_handler(struct InterruptFrame frame) {
     switch (frame.int_number) {
+        case (PIC1_OFFSET + IRQ_TIMER):
+            {
+                struct Context ctx = {
+                    .cpu = frame.cpu,
+                    .eip = frame.int_stack.eip,
+                    .eflags = frame.int_stack.eflags,
+                    .cs = frame.int_stack.cs,
+                    .page_directory_virtual_addr = process_get_current_running_pcb_pointer() ? 
+                        process_get_current_running_pcb_pointer()->context.page_directory_virtual_addr : NULL
+                };
+                scheduler_save_context_to_current_running_pcb(ctx);
+                scheduler_switch_to_next_process();
+            }
+            break;
         case (PIC1_OFFSET + IRQ_KEYBOARD):
             keyboard_isr();
             break;

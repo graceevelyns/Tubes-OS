@@ -10,7 +10,7 @@
 #include "../driver/keyboard.h"      // For KEYBOARD_BUFFER_SIZE
 #include "../common.h"             // For syscall and color definitions
 
-#define BLOCK_COUNT 40
+#define BLOCK_COUNT 80
 
 void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx);
 
