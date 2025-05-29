@@ -12,6 +12,14 @@
 #define SYSCALL_KEYBOARD_ACTIVATE 7
 #define SYSCALL_CLEAR_SCREEN      8
 #define SYSCALL_SET_COLOR         9
+#define SYSCALL_EXIT             10
+#define SYSCALL_EXEC             11
+#define SYSCALL_PS               12
+#define SYSCALL_KILL             13
+#define SYSCALL_PUTS_AT          14
+#define SYSCALL_MALLOC           15
+#define SYSCALL_FREE             16
+#define SYSCALL_REALLOCATE       17
 
 // Define default color for console output (example: white on black)
 #define DEFAULT_FG_COLOR 188

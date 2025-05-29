@@ -8,6 +8,7 @@
 #include "header/process/process.h"
 #include "header/scheduler/scheduler.h"
 #include "header/common.h"
+// #include "header/memory/memory.h"
 
 void io_wait(void) {
     out(0x80, 0);
@@ -112,14 +113,14 @@ void syscall(struct InterruptFrame frame) {
         case SYSCALL_SET_COLOR:
             console_set_color((uint8_t) frame.cpu.general.ebx, (uint8_t) frame.cpu.general.ecx);
             break;
-        case 10:
+        case SYSCALL_EXIT:
             // exit syscall
             break;
-        case 11:
+        case SYSCALL_EXEC:
             // exec syscall
             *((int8_t *)frame.cpu.general.ecx) = process_create_user_process(*(struct EXT2DriverRequest *)frame.cpu.general.ebx);
             break;
-        case 12:
+        case SYSCALL_PS:
             // ps syscall
             for (int i = 0; i < PROCESS_COUNT_MAX; i++) {
                 if (_process_list[i].metadata.pid != 0) {
@@ -141,7 +142,7 @@ void syscall(struct InterruptFrame frame) {
                 }
             }
             break;
-        case 13:
+        case SYSCALL_KILL:
             // kill syscall
             {
                 uint32_t args = frame.cpu.general.ebx;
@@ -160,7 +161,7 @@ void syscall(struct InterruptFrame frame) {
                 }
             }
             break;
-        case 14:
+        case SYSCALL_PUTS_AT:
             // for console_putstringat syscall
             {
                 uint32_t x = frame.cpu.index.edi;
@@ -169,6 +170,48 @@ void syscall(struct InterruptFrame frame) {
                 console_putstring_at(str, x, y);
             }
             break;
+        // case SYSCALL_MALLOC:
+        //     {
+        //         uint32_t size = frame.cpu.general.ebx;
+        //         if (size == 0) {
+        //             *((uint32_t *)frame.cpu.general.ecx) = 0; // Return 0 for zero size
+        //             return;
+        //         }
+        //         void *ptr = malloc(size);
+        //         if (ptr == NULL) {
+        //             *((uint32_t *)frame.cpu.general.ecx) = 0; // Return 0 on failure
+        //         } else {
+        //             *((uint32_t *)frame.cpu.general.ecx) = (uint32_t)ptr; // Return pointer in ecx
+        //         }
+        //     }
+        //     break;
+        // case SYSCALL_FREE:
+        //     {
+        //         void *ptr = (void *)frame.cpu.general.ebx;
+        //         bool ret = free(ptr);
+        //         if (ret) {
+        //             *((int8_t *)frame.cpu.general.ecx) = 0; // Return 0 on success
+        //         } else {
+        //             *((int8_t *)frame.cpu.general.ecx) = -1; // Return -1 on failure
+        //         }
+        //     }
+        //     break;
+        // case SYSCALL_REALLOCATE:
+        //     {
+        //         uint32_t size = frame.cpu.general.ebx;
+        //         void *ptr = (void *)frame.cpu.general.ecx;
+        //         if (size == 0) {
+        //             free(ptr);
+        //             *((uint32_t *)frame.cpu.general.edx) = 0; // Return 0 for zero size
+        //             return;
+        //         }
+        //         void *new_ptr = realloc(size);
+        //         if (new_ptr == NULL) {
+        //             *((uint32_t *)frame.cpu.general.edx) = 0; // Return 0 on failure
+        //         } else {
+        //             *((uint32_t *)frame.cpu.general.edx) = (uint32_t)new_ptr; // Return pointer in edx
+        //         }
+        //     }
     }
 }
 
