@@ -115,6 +115,8 @@ void cmd_exec(const char *filename);
 
 void cmd_ps();
 
+void cmd_kill(const char *pid_str);
+
 void cmd_clock();
 
 #endif
