@@ -67,14 +67,14 @@ void console_putchar(char c) {
     } else if (c == '\r') {
         cursor_col = 0;
     } else if (c == '\b') {
-         if (cursor_col > 0) {
+        if (cursor_col > 0) {
             cursor_col--;
             console_draw_char_at(cursor_row, cursor_col, ' ', current_fg_color, current_bg_color);
-         } else if (cursor_row > 0) {
+        } else if (cursor_row > 0) {
             cursor_row--;
             cursor_col = CONSOLE_COLS - 1;
             console_draw_char_at(cursor_row, cursor_col, ' ', current_fg_color, current_bg_color);
-         }
+        }
     }
     // TODO: Handle tab '\t'
     else {
@@ -93,9 +93,20 @@ void console_putchar(char c) {
     console_draw_cursor();
 }
 
+void console_putchar_at(char c, uint8_t row, uint8_t col) {
+    console_draw_char_at(row, col, c, current_fg_color, current_bg_color);
+}
+
 void console_putstring(const char* str) {
     while (*str) {
         console_putchar(*str++);
+    }
+}
+
+void console_putstring_at(const char* str, uint8_t row, uint8_t col) {
+    size_t len = strlen(str);
+    for (size_t i = 0; i < len; i++) {
+        console_draw_char_at(row, col + i, str[i], current_fg_color, current_bg_color);
     }
 }
 

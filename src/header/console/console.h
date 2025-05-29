@@ -9,7 +9,11 @@ void console_clear();
 
 void console_putchar(char c);
 
+void console_putchar_at(char c, uint8_t row, uint8_t col);
+
 void console_putstring(const char* str);
+
+void console_putstring_at(const char* str, uint8_t row, uint8_t col);
 
 void console_set_color(uint8_t fg, uint8_t bg);
 
