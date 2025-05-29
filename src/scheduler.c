@@ -6,12 +6,7 @@
 struct PCB pcb_queue = {0};
 
 void scheduler_init(void) {
-    // init pcb queue
-    struct ProcessControlBlock *new_pcb = pcb_deque(&pcb_queue);
-    if (new_pcb == 0) return; // Safety check: do nothing if queue is empty
-    paging_use_page_directory(new_pcb->context.page_directory_virtual_addr); // set the page directory for the new process
-    pcb_enque(&pcb_queue, new_pcb); // re-enqueue the new process to the queue
-    new_pcb->metadata.state = PROCESS_STATE_RUNNING; // set the new process state to running
+    activate_timer_interrupt();
 }
 
 void scheduler_save_context_to_current_running_pcb(struct Context ctx) {
