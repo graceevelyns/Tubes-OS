@@ -1,5 +1,6 @@
 #include "header/console/console.h"
 #include "header/clock/clock.h"
+#include "header/common.h"
 
 void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx) {
     __asm__ volatile("mov %0, %%ebx" : /* <Empty> */ : "r"(ebx));
@@ -18,28 +19,26 @@ void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx) {
  * @param seconds Pointer ke string dua karakter untuk detik (misalnya "23").
  */
 void put_clock(const char *hours, const char *minutes, const char *seconds) {
-    // uint8_t foreground_color = 0xF;
-    // uint8_t background_color = 0x0;
-    // uint32_t text_attribute = (background_color << 4) | foreground_color;
-
     if (!hours || !hours[0] || !hours[1] || !minutes || !minutes[0] || !minutes[1] || !seconds || !seconds[0] || !seconds[1]) {
         return;
-    }
-
-    syscall(14, (uint32_t)hours, X_POS, Y_POS);
-    syscall(14, (uint32_t)":", X_POS + 2, Y_POS);
-    syscall(14, (uint32_t)minutes, X_POS + 3, Y_POS);
-    syscall(14, (uint32_t)":", X_POS + 5, Y_POS);
-    syscall(14, (uint32_t)seconds, X_POS + 6, Y_POS);
+    }    // Use syscall 15 for shell_put_clock to display clock components
+    syscall(15, (uint32_t)hours, X_POS, Y_POS);
+    syscall(15, (uint32_t)":", X_POS + 2, Y_POS);
+    syscall(15, (uint32_t)minutes, X_POS + 3, Y_POS);
+    syscall(15, (uint32_t)":", X_POS + 5, Y_POS);
+    syscall(15, (uint32_t)seconds, X_POS + 6, Y_POS);
 }
 
 
 void print_cmos_time() {
+    // Set text color to black (foreground) on white background
+    syscall(SYSCALL_SET_COLOR, COLOR_BLACK, COLOR_WHITE, 0);
+    
     uint8_t seconds;
     uint8_t minutes;
     uint8_t hours;
 
-    syscall(15, (uint32_t) &seconds, (uint32_t) &minutes, (uint32_t) &hours);
+    syscall(16, (uint32_t) &seconds, (uint32_t) &minutes, (uint32_t) &hours);
 
     char str_hours[3];
     char str_minutes[3];

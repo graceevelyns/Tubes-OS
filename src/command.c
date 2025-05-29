@@ -32,7 +32,7 @@ void shell_putint(int num) {
 }
 
 CurrentDirectoryState cwd_state; 
-uint8_t fs_op_buffer[BLOCK_SIZE * 256]; 
+uint8_t fs_op_buffer[BLOCK_SIZE * 60]; 
 
 void init_cwd(uint32_t root_inode_num) {
     cwd_state.current_inode = root_inode_num;

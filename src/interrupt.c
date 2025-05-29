@@ -8,6 +8,7 @@
 #include "header/process/process.h"
 #include "header/scheduler/scheduler.h"
 #include "header/common.h"
+#include "header/clock/clock.h"
 
 void io_wait(void) {
     out(0x80, 0);
@@ -156,17 +157,43 @@ void syscall(struct InterruptFrame frame) {
                 if (!found) {
                     *((int8_t *)frame.cpu.general.ecx) = (int32_t)1;
                 } else {
-                    *((int8_t *)frame.cpu.general.ecx) = (int32_t)0;
+                    *((int8_t *)frame.cpu.general.ecx) = (int32_t)0;               
                 }
             }
             break;
         case 14:
             // for console_putstringat syscall
             {
-                uint32_t x = frame.cpu.index.edi;
-                uint32_t y = frame.cpu.index.esi;
+                uint32_t x = frame.cpu.general.ecx;
+                uint32_t y = frame.cpu.general.edx;
                 const char *str = (const char *)frame.cpu.general.ebx;
-                console_putstring_at(str, x, y);
+                console_putstring_at(str, (uint8_t)y, (uint8_t)x);
+            }
+            break;
+        case 15:
+            // shell_put_clock syscall for displaying clock at specific position
+            {
+                const char *str = (const char *)frame.cpu.general.ebx;
+                uint32_t col = frame.cpu.general.ecx;
+                uint32_t row = frame.cpu.general.edx;
+                console_putstring_at(str, (uint8_t)row, (uint8_t)col);
+            }
+            break;
+        case 16:
+            // for CMOS time reading syscall
+            {
+                uint8_t *seconds_ptr = (uint8_t *)frame.cpu.general.ebx;
+                uint8_t *minutes_ptr = (uint8_t *)frame.cpu.general.ecx;
+                uint8_t *hours_ptr = (uint8_t *)frame.cpu.general.edx;
+                
+                // read CMOS time using the function from clock.h
+                uint8_t seconds, minutes, hours;
+                get_current_cmos_time(&seconds, &minutes, &hours);
+                
+                // write the values to the provided pointers
+                *seconds_ptr = seconds;
+                *minutes_ptr = minutes;
+                *hours_ptr = hours;
             }
             break;
     }
