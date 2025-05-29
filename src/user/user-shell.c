@@ -152,16 +152,16 @@ int main(void) {
                 syscall(SYSCALL_CLEAR_SCREEN, 0, 0, 0);
             } else if (strcmp(command, "help", strlen("help")) == 0 && strlen(command) == strlen("help")) {
                 shell_putstring("Available commands:\n");
-                shell_putstring("cd: Change directory\n");
-                shell_putstring("ls: List directory contents\n");
-                shell_putstring("mkdir: Create a new directory\n");
-                shell_putstring("cat: Display the contents of a file\n");
-                shell_putstring("cp: Copy a file\n");
-                shell_putstring("rm: Remove a file\n");
-                shell_putstring("mv: Move a file\n");
-                shell_putstring("find: Search for a file\n");
-                shell_putstring("clear: Clear the screen\n");
-                shell_putstring("help: Display this help message\n");
+                shell_putstring("cd         : Change directory\n");
+                shell_putstring("ls         : List directory contents\n");
+                shell_putstring("mkdir      : Create a new directory\n");
+                shell_putstring("cat        : Display the contents of a file\n");
+                shell_putstring("cp         : Copy a file\n");
+                shell_putstring("rm         : Remove a file\n");
+                shell_putstring("mv         : Move a file\n");
+                shell_putstring("find       : Search for a file\n");
+                shell_putstring("clear      : Clear the screen\n");
+                shell_putstring("help       : Display this help message\n");
             } else if (strcmp(command, "exec", strlen("exec")) == 0 && strlen(command) == strlen("exec")) {
                 if (token_count > 1) {
                     cmd_exec(shell_tokens[1]);

@@ -122,17 +122,17 @@ void syscall(struct InterruptFrame frame) {
                 if (_process_list[i].metadata.pid != 0) {
                     char *pid_str = int_to_string(_process_list[i].metadata.pid);
 
-                    console_putstring("Process ID: ");
+                    console_putstring("Process ID       : ");
                     console_putstring(pid_str);
                     console_putstring("\n");
 
                     char *state_str = _process_list[i].metadata.state == PROCESS_STATE_RUNNING ? "Running" : "Ready";
-                    console_putstring("Process State: ");
+                    console_putstring("Process State    : ");
                     console_putstring(state_str);
                     console_putstring("\n");
 
                     char *name_str = _process_list[i].metadata.name;
-                    console_putstring("Process Name: ");
+                    console_putstring("Process Name     : ");
                     console_putstring(name_str);
                     console_putstring("\n");
                 }
