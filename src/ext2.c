@@ -745,17 +745,29 @@ int8_t write(struct EXT2DriverRequest *request) {
     }
 
 
-    // if (parent_inode_struct.i_blocks > 0 && parent_inode_struct.i_block[0] != 0) {
-    //     read_blocks(dir_buffer, parent_inode_struct.i_block[0], 1);
-    // } else {
-    //     memset(dir_buffer, 0, BLOCK_SIZE);
-    // }
+    uint8_t dir_buffer[BLOCK_SIZE];
+    if (parent_inode_struct.i_blocks > 0 && parent_inode_struct.i_block[0] != 0) {
+        read_blocks(dir_buffer, parent_inode_struct.i_block[0], 1);
+    } else {
+        memset(dir_buffer, 0, BLOCK_SIZE);
+    }
 
     // Baca blok direktori induk ke dalam dir_buffer menggunakan read_inode_blocks
-    uint8_t dir_buffer[parent_inode_struct.i_size];
-    if (read_inode_blocks(&parent_inode_struct, dir_buffer) != 0) {
-        return -1; // Gagal baca blok direktori induk
-    }
+    // uint8_t dir_buffer[parent_inode_struct.i_size];
+
+    // uint32_t dir_buffer_size = parent_inode_struct.i_size;
+
+    // // align dir_buffer_size to 4*BLOCK_SIZE
+    // if (dir_buffer_size % (4*BLOCK_SIZE) != 0) {
+    //     // dir_buffer_size = ((dir_buffer_size / BLOCK_SIZE) + 1) * BLOCK_SIZE;
+    //     dir_buffer_size = ((dir_buffer_size + (4*BLOCK_SIZE - 1)) / (4*BLOCK_SIZE)) * (4*BLOCK_SIZE);
+    // }
+    // uint8_t dir_buffer[dir_buffer_size];
+    // memset(dir_buffer, 0, dir_buffer_size); // Inisialisasi buffer dengan nol
+
+    // if (read_inode_blocks(&parent_inode_struct, dir_buffer) != 0) {
+    //     return -1; // Gagal baca blok direktori induk
+    // }
 
 
     entry = (struct EXT2DirectoryEntry *)dir_buffer;

@@ -698,8 +698,6 @@ void cmd_mv(const char *source_path_str, const char *dest_path_str) {
         _shell_console_putstring(actual_dest_created_path);
         _shell_console_putstring("' tidak ditemukan). Sumber tidak dihapus.\n");
     }
-
-    return NULL; // Inode not found
 }
 
 char *get_relative_path(const char *full_path, const char *base_path) {
