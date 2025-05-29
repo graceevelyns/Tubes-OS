@@ -64,4 +64,6 @@ void append3    (const char *stra, const char *strb,
 void append_path(const char *stra, const char *strb,
                  char *destination);                       // dst = stra + "/" + strb
 
+char *int_to_string(int num);
+
 #endif
