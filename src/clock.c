@@ -26,11 +26,11 @@ void put_clock(const char *hours, const char *minutes, const char *seconds) {
         return;
     }
 
-    console_putstring_at(hours, X_POS, Y_POS);
-    console_putstring_at(":", X_POS + 2, Y_POS);
-    console_putstring_at(minutes, X_POS + 3, Y_POS);
-    console_putstring_at(":", X_POS + 5, Y_POS);
-    console_putstring_at(seconds, X_POS + 6, Y_POS);
+    syscall(14, (uint32_t)hours, X_POS, Y_POS);
+    syscall(14, (uint32_t)":", X_POS + 2, Y_POS);
+    syscall(14, (uint32_t)minutes, X_POS + 3, Y_POS);
+    syscall(14, (uint32_t)":", X_POS + 5, Y_POS);
+    syscall(14, (uint32_t)seconds, X_POS + 6, Y_POS);
 }
 
 
