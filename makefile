@@ -145,4 +145,4 @@ insert-abc: inserter
 	@cd $(OUTPUT_FOLDER); ./inserter abc 2 $(DISK_NAME).bin
 	@rm $(OUTPUT_FOLDER)/abc
 	
-all: insert-shell insert-hello run
+all: insert-shell insert-hello insert-clock run
