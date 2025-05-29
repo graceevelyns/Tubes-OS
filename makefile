@@ -53,6 +53,7 @@ kernel:
 	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/process.c -o $(OUTPUT_FOLDER)/process.o
 	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/scheduler.c -o $(OUTPUT_FOLDER)/scheduler.o
 	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/pcb.c -o $(OUTPUT_FOLDER)/pcb.o
+	# $(CC) $(CFLAGS) $(SOURCE_FOLDER)/memory.c -o $(OUTPUT_FOLDER)/memory.o
 	$(ASM) $(AFLAGS) $(SOURCE_FOLDER)/intsetup.s -o $(OUTPUT_FOLDER)/intsetup.o
 	@$(LIN) $(LFLAGS) bin/*.o -o $(OUTPUT_FOLDER)/kernel
 	@echo Linking object files and generate elf32...

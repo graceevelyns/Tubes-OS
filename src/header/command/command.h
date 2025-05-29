@@ -126,4 +126,6 @@ void cmd_kill(const char *pid_str);
 
 void cmd_clock();
 
+void cmd_rm_recursive(const char *path);
+
 #endif

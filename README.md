@@ -6,6 +6,12 @@
 
 > Milestone 0x10: File System: EXT2
 
+> Milestone 0x11: Paging, User Mode, Shell
+
+> Milestone 0x100: Process, Scheduler, Multitasking
+
+<img src="image.png" alt="alt text" height="400">
+
 ## Daftar Isi
 * [Deskripsi Singkat](#deskripsi-singkat)
 * [Requirements](#requirements)
@@ -22,15 +28,32 @@ Dalam tugas besar ini, dibuat sebuah program sistem operasi pada arsitektur x86 
 ### Milestone 0x01: Interrupt, Driver
 #### Iterasi pertama
 VGA mode 3h (80x25 text mode) - [Tag v0.1.2](https://github.com/labsister22/os-2025-keoshanyalahmitos/tree/v0.1.2)
+
 ![](milestone0x01-iterasi1.gif)
 
 #### Iterasi kedua
 VGA mode 13h (320x200 256 color) - [Tag v0.1.3](https://github.com/labsister22/os-2025-keoshanyalahmitos/tree/v0.1.3)
+
 ![](milestone0x01-iterasi2.gif)
 
 ### Milestone 0x10: File System: EXT2
-File system EXT2
+File system EXT2 [Tag v0.2.1](https://github.com/labsister22/os-2025-keoshanyalahmitos/tree/v0.2.1)
+
 ![](milestone0x10.png)
+
+### Milestone 0x11: Paging, User Mode, Shell
+#### Iterasi pertama
+Paging, User Mode, Shell - [Tag v0.3.1](https://github.com/labsister22/os-2025-keoshanyalahmitos/tree/v0.3.1)
+
+#### Iterasi kedua
+Paging, User Mode, Shell - [Tag v1.4.1](https://github.com/labsister22/os-2025-keoshanyalahmitos/tree/v1.4.1)
+
+![](milestone0x11.gif)
+
+### Milestone 0x100: Process, Scheduler, Multitasking
+Paging, User Mode, Shell - [Tag v1.4.1](https://github.com/labsister22/os-2025-keoshanyalahmitos/tree/v1.4.1)
+
+![](milestone0x11.gif)
  
  ## Requirements
  1. [Netwide Assembler](https://www.nasm.us/)
@@ -50,6 +73,11 @@ git clone https://github.com/labsister22/os-2025-keoshanyalahmitos.git
  ```
  2. Install semua [requirements](#requirements) yang dibutuhkan untuk program ini
  3. Jalankan program dengan memasukkan perintah berikut di terminal pada root workspace directory:
+ ```bash
+ make clean
+ make all
+ ```
+4. Jika semua proses build berhasil, Anda dapat menjalankan program untuk kembali ke sesi terakhir dengan perintah:
  ```bash
  make run
  ```
