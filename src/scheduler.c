@@ -1,14 +1,13 @@
 #include "header/scheduler/scheduler.h"
+#include "header/interrupt/interrupt.h"
 #include "header/kernel-entrypoint.h"
 #include "header/scheduler/pcb.h"
 
 struct PCB pcb_queue = {0};
 
 void scheduler_init(void) {
-    struct ProcessControlBlock *new_pcb = pcb_deque(&pcb_queue);
-    paging_use_page_directory(new_pcb->context.page_directory_virtual_addr);
-    pcb_enque(&pcb_queue, new_pcb);
-    new_pcb->metadata.state = PROCESS_STATE_RUNNING;
+    pcb_init(&pcb_queue);
+    activate_timer_interrupt();
 }
 
 void scheduler_save_context_to_current_running_pcb(struct Context ctx) {
