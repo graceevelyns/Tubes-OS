@@ -32,7 +32,7 @@ void shell_putint(int num) {
 }
 
 CurrentDirectoryState cwd_state; 
-uint8_t fs_op_buffer[BLOCK_SIZE * 4];
+uint8_t fs_op_buffer[BLOCK_SIZE * 256]; 
 
 void init_cwd(uint32_t root_inode_num) {
     cwd_state.current_inode = root_inode_num;
@@ -897,6 +897,59 @@ void cmd_exec(const char *filename) {
 void cmd_ps() {
     _shell_console_putstring("Process List:\n");
     syscall(12, 0, 0, 0);
+}
+
+void cmd_kill(const char *pid_str) {
+    if (!pid_str || strlen(pid_str) == 0) {
+        _shell_console_putstring("kill: Invalid Argument\n");
+        _shell_console_putstring("kill: kill <pid>\n");
+        return;
+    }
+
+    // Convert PID string to integer
+    int32_t int_pid = 0;
+    bool conversion_success = true;
+    const char *str = pid_str;
+    int sign = 1;
+
+    if (*str == '-') {
+        sign = -1;
+        str++;
+    } else if (*str == '+') {
+        str++;
+    }
+
+    if (*str == '\0') {
+        conversion_success = false; // Empty string after sign
+    }
+
+    while (*str && conversion_success) {
+        if (*str < '0' || *str > '9') {
+            conversion_success = false; // Invalid character
+            break;
+        }
+        // Check for overflow: int_pid > (INT32_MAX - (*str - '0')) / 10
+        if (int_pid > (2147483647 - (*str - '0')) / 10) {
+            conversion_success = false; // Overflow
+            break;
+        }
+        int_pid = int_pid * 10 + (*str - '0');
+        str++;
+    }
+
+    if (conversion_success) {
+        int_pid *= sign;
+    } else {
+        _shell_console_putstring("kill: Invalid PID!\n");
+        return;
+    }
+
+    int8_t retcode;
+    syscall(13, (uint32_t)int_pid, (uint32_t)&retcode, 0);
+
+    if (retcode == 1) {
+        _shell_console_putstring("kill: Process Not Found!\n");
+    }
 }
 
 void cmd_clock() {
