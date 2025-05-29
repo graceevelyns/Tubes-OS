@@ -10,6 +10,8 @@
 
 > Milestone 0x100: Process, Scheduler, Multitasking
 
+<img src="image.png" alt="alt text" height="400">
+
 ## Daftar Isi
 * [Deskripsi Singkat](#deskripsi-singkat)
 * [Requirements](#requirements)
