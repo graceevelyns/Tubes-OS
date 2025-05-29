@@ -658,6 +658,8 @@ void cmd_rm(const char *path_str) {
         if (del_status == 2 && target_is_dir) _shell_console_putstring("': Directory not empty.\n");
         else if (del_status == 1 ) _shell_console_putstring("': Not found or parent invalid.\n");
         else { _shell_console_putstring("'. Error: "); _shell_console_putchar(del_status+'0'); _shell_console_putchar('\n');}
+    } else{
+        _shell_console_putstring("rm: '"); _shell_console_putstring(path_str); _shell_console_putstring("' removed successfully.\n");
     }
 }
 
@@ -989,3 +991,62 @@ void cmd_clock() {
     // Eksekusi file clock sebagai user program
     syscall(11, (uint32_t)fs_op_buffer, (uint32_t)actual_file_size, 0);
 }
+
+static void _rm_recursive_worker(uint32_t dir_inode, const char *dir_path) {
+    struct EXT2DriverRequest dir_req = {
+        .parent_inode = dir_inode,
+        .name         = ".",
+        .name_len     = 1,
+        .buf          = fs_op_buffer,
+        .buffer_size  = sizeof(fs_op_buffer),
+    };
+    int8_t rd_stat;
+    syscall(SYSCALL_READ_DIRECTORY, (uint32_t)&dir_req, (uint32_t)&rd_stat, 0);
+    if (rd_stat) return;
+
+    struct EXT2DirectoryEntry *ent = (struct EXT2DirectoryEntry*) fs_op_buffer;
+    uint32_t offset = 0;
+    while (offset < BLOCK_SIZE && ent->rec_len) {
+
+        if (ent->inode != 0) {
+            char *ename = (char*)((uint8_t*)ent + sizeof(struct EXT2DirectoryEntry));
+
+            bool is_dot  =  (ent->name_len == 1 && ename[0] == '.');
+            bool is_ddot =  (ent->name_len == 2 && ename[0] == '.' && ename[1] == '.');
+            if (!is_dot && !is_ddot) {
+
+                char name_tmp[FILENAME_MAX + 1];
+                strncpy(ename, name_tmp, ent->name_len);
+                name_tmp[ent->name_len] = '\0';
+
+                char child_path[PATH_MAX];
+                append_path(dir_path, name_tmp, child_path);
+
+                bool child_is_dir;
+                uint32_t inode_dummy;
+                get_inode_from_path(child_path, cwd_state.current_inode, &inode_dummy, &child_is_dir, 0);
+                if (child_is_dir) _rm_recursive_worker(inode_dummy, child_path);
+
+                cmd_rm(child_path);
+            }
+        }
+
+        offset += ent->rec_len;
+        ent     = (struct EXT2DirectoryEntry*)((uint8_t*)ent + ent->rec_len);
+    }
+}
+
+void cmd_rm_recursive(const char *path) {
+    uint32_t inode; bool is_dir;
+    if (!get_inode_from_path(path, cwd_state.current_inode, &inode, &is_dir, 0)) {
+        _shell_console_putstring("rm: ‘"); _shell_console_putstring(path);
+        _shell_console_putstring("’ tidak ditemukan\n"); return;
+    }
+    if (!is_dir) {
+        cmd_rm(path); return;
+    }
+    _rm_recursive_worker(inode, path);
+    cmd_rm(path);
+}
+
+

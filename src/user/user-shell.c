@@ -195,7 +195,12 @@ int main(void) {
                 }
             } else if (strcmp(command, "rm", strlen("rm")) == 0 && strlen(command) == strlen("rm")) {
                 if (token_count > 1) {
-                    cmd_rm(shell_tokens[1]);
+                    if (strcmp(shell_tokens[1], "-r", strlen("-r")) == 0 && strlen(shell_tokens[1]) == strlen("-r")) {
+                        if (token_count > 2) cmd_rm_recursive(shell_tokens[2]);
+                        else shell_putstring("rm: missing operand after ‘-r’\n");
+                    } else {
+                        cmd_rm(shell_tokens[1]);
+                    }
                 } else {
                     shell_putstring("rm: missing operand\n");
                 }
@@ -242,6 +247,8 @@ int main(void) {
                 } else {
                     shell_putstring("kill: missing operand (PID)\n");
                 }
+            } else if (strcmp(command, "clock", strlen("clock")) == 0 && strlen(command) == strlen("clock")) {
+                cmd_clock();
             } else {
                 shell_putstring("Not found: ");
                 shell_putstring(command);
