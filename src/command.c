@@ -869,7 +869,7 @@ void cmd_exec(const char *filename) {
     }
 
     struct EXT2DriverRequest req = {
-        .parent_inode = parent_inode,
+        .parent_inode = 2,
         .name = name,
         .name_len = strlen(name),
         .buf = fs_op_buffer,

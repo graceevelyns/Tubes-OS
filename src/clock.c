@@ -30,10 +30,7 @@ void put_clock(const char *hours, const char *minutes, const char *seconds) {
 }
 
 
-void print_cmos_time() {
-    // Set text color to black (foreground) on white background
-    syscall(SYSCALL_SET_COLOR, COLOR_BLACK, COLOR_WHITE, 0);
-    
+void print_cmos_time() {    
     uint8_t seconds;
     uint8_t minutes;
     uint8_t hours;

@@ -170,31 +170,13 @@ void syscall(struct InterruptFrame frame) {
                 console_putstring_at(str, (uint8_t)y, (uint8_t)x);
             }
             break;
-        case 15:
-            // shell_put_clock syscall for displaying clock at specific position
-            {
-                const char *str = (const char *)frame.cpu.general.ebx;
-                uint32_t col = frame.cpu.general.ecx;
-                uint32_t row = frame.cpu.general.edx;
-                console_putstring_at(str, (uint8_t)row, (uint8_t)col);
-            }
-            break;
         case 16:
             // for CMOS time reading syscall
-            {
-                uint8_t *seconds_ptr = (uint8_t *)frame.cpu.general.ebx;
-                uint8_t *minutes_ptr = (uint8_t *)frame.cpu.general.ecx;
-                uint8_t *hours_ptr = (uint8_t *)frame.cpu.general.edx;
-                
-                // read CMOS time using the function from clock.h
-                uint8_t seconds, minutes, hours;
-                get_current_cmos_time(&seconds, &minutes, &hours);
-                
-                // write the values to the provided pointers
-                *seconds_ptr = seconds;
-                *minutes_ptr = minutes;
-                *hours_ptr = hours;
-            }
+            get_current_cmos_time(
+                (uint8_t *)frame.cpu.general.ebx, 
+                (uint8_t *)frame.cpu.general.ecx, 
+                (uint8_t *)frame.cpu.general.edx
+            );
             break;
     }
 }
@@ -229,20 +211,28 @@ void main_interrupt_handler(struct InterruptFrame frame) {
             break;
         case (PIC1_OFFSET + IRQ_KEYBOARD):
             keyboard_isr();
-            break;
-        case (0xE):
+            break;        case (0xE):
             // Handle page fault
             // The error code is in frame.int_stack.error_code
             // The address that caused the fault is in frame.int_stack.eip
             // You can add your own page fault handler here
             console_putstring("Page Fault: ");
-            console_putstring("Error Code: ");
-            console_putchar(frame.int_stack.error_code + '0');
-            console_putstring(", EIP: ");
-            console_putchar((frame.int_stack.eip & 0xFF000000) >> 24);
-            console_putchar((frame.int_stack.eip & 0x00FF0000) >> 16);
-            console_putchar((frame.int_stack.eip & 0x0000FF00) >> 8);
-            console_putchar(frame.int_stack.eip & 0x000000FF);
+            console_putstring("Error Code: 0x");
+            
+            // Print error code in hex
+            uint32_t error_code = frame.int_stack.error_code;
+            char hex_chars[] = "0123456789ABCDEF";
+            console_putchar(hex_chars[(error_code >> 4) & 0xF]);
+            console_putchar(hex_chars[error_code & 0xF]);
+            
+            console_putstring(", EIP: 0x");
+            
+            // Print EIP in hex
+            uint32_t eip = frame.int_stack.eip;
+            for (int i = 7; i >= 0; i--) {
+                console_putchar(hex_chars[(eip >> (i * 4)) & 0xF]);
+            }
+            
             console_putchar('\n');
             __asm__("hlt");
             break;
