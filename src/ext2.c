@@ -122,7 +122,7 @@ int read_inode(struct EXT2Inode *inode, uint32_t inode_num) {
     return 0; // Sukses
 }
 
-int read_inode_blocks(struct EXT2Inode *inode, uint8_t *buffer) {
+int read_inode_blocks(struct EXT2Inode *inode, void *buffer) {
     if (inode->i_blocks == 0) {
         return -1; // Inode tidak memiliki blok
     }
@@ -207,6 +207,70 @@ int read_inode_blocks(struct EXT2Inode *inode, uint8_t *buffer) {
         }
     }
     
+    return 0; // Sukses
+}
+
+uint8_t read_inode_block_at(struct EXT2Inode *inode, void *buffer, uint32_t block_index) {
+    if (block_index >= inode->i_blocks) {
+        return -1; // Error: Block index out of range
+    }
+
+    if (block_index < 12) {
+        // Direct blocks
+        read_blocks(buffer, inode->i_block[block_index], 1);
+        if (inode->i_block[block_index] == 0) return -2; // Error: Block not allocated
+    } else {
+        if (block_index >= 12 && block_index < 12 + (BLOCK_SIZE / sizeof(uint32_t))) {
+            // Indirect blocks
+            uint32_t indirect_block = inode->i_block[12];
+            if (indirect_block == 0) return -2; // Error: No indirect block allocated
+            
+            uint8_t indirect_buffer[BLOCK_SIZE];
+            read_blocks(indirect_buffer, indirect_block, 1);
+            uint32_t *block_ids = (uint32_t *)indirect_buffer;
+            read_blocks(buffer, block_ids[block_index - 12], 1);
+        } else if (block_index >= 12 + (BLOCK_SIZE / sizeof(uint32_t)) && 
+                   block_index < 12 + (BLOCK_SIZE / sizeof(uint32_t)) + (BLOCK_SIZE / sizeof(uint32_t)) * (BLOCK_SIZE / sizeof(uint32_t))) {
+            // Doubly indirect blocks
+            uint32_t doubly_indirect_block = inode->i_block[13];
+            if (doubly_indirect_block == 0) return -2; // Error: No doubly indirect block allocated
+            
+            uint8_t doubly_indirect_buffer[BLOCK_SIZE];
+            read_blocks(doubly_indirect_buffer, doubly_indirect_block, 1);
+            uint32_t *indirect_block_ids = (uint32_t *)doubly_indirect_buffer;
+            
+            uint32_t indirect_index = (block_index - 12 - (BLOCK_SIZE / sizeof(uint32_t))) / (BLOCK_SIZE / sizeof(uint32_t));
+            if (indirect_index >= BLOCK_SIZE / sizeof(uint32_t)) return -5; // Error: Indirect index out of range
+            
+            uint8_t indirect_buffer[BLOCK_SIZE];
+            read_blocks(indirect_buffer, indirect_block_ids[indirect_index], 1);
+            uint32_t *block_ids = (uint32_t *)indirect_buffer;
+            
+            read_blocks(buffer, block_ids[(block_index - 12 - (BLOCK_SIZE / sizeof(uint32_t))) % (BLOCK_SIZE / sizeof(uint32_t))], 1);
+        } else {
+            // Triply indirect blocks
+            uint32_t triply_indirect_block = inode->i_block[14];
+            if (triply_indirect_block == 0) return -2; // Error: No triply indirect block allocated
+            
+            uint8_t triply_indirect_buffer[BLOCK_SIZE];
+            read_blocks(triply_indirect_buffer, triply_indirect_block, 1);
+
+            uint32_t *doubly_indirect_block_ids = (uint32_t *)triply_indirect_buffer;
+            uint32_t doubly_indirect_index = (block_index - 12 - (BLOCK_SIZE / sizeof(uint32_t)) - (BLOCK_SIZE / sizeof(uint32_t)) * (BLOCK_SIZE / sizeof(uint32_t))) / (BLOCK_SIZE / sizeof(uint32_t));
+            if (doubly_indirect_index >= BLOCK_SIZE / sizeof(uint32_t)) return -2; // Error: Doubly indirect index out of range
+            uint8_t doubly_indirect_buffer[BLOCK_SIZE];
+            read_blocks(doubly_indirect_buffer, doubly_indirect_block_ids[doubly_indirect_index], 1);
+            uint32_t *indirect_block_ids = (uint32_t *)doubly_indirect_buffer;
+
+            uint32_t indirect_index = (block_index - 12 - (BLOCK_SIZE / sizeof(uint32_t)) - (BLOCK_SIZE / sizeof(uint32_t)) * (BLOCK_SIZE / sizeof(uint32_t))) % (BLOCK_SIZE / sizeof(uint32_t));
+            if (indirect_index >= BLOCK_SIZE / sizeof(uint32_t)) return -2; // Error: Indirect index out of range
+            uint8_t indirect_buffer[BLOCK_SIZE];
+            read_blocks(indirect_buffer, indirect_block_ids[indirect_index], 1);
+            uint32_t *block_ids = (uint32_t *)indirect_buffer;
+            read_blocks(buffer, block_ids[(block_index - 12 - (BLOCK_SIZE / sizeof(uint32_t)) - (BLOCK_SIZE / sizeof(uint32_t)) * (BLOCK_SIZE / sizeof(uint32_t))) % (BLOCK_SIZE / sizeof(uint32_t))], 1);
+        }
+
+    }
     return 0; // Sukses
 }
 
@@ -546,13 +610,13 @@ int8_t read_directory(struct EXT2DriverRequest *request) {
     
     // return 2; // Error: entry not found
 
-    uint8_t dir_buffer[parent_inode.i_size];
+    void *dir_buffer = request->buf;
     if (read_inode_blocks(&parent_inode, dir_buffer) != 0) {
         return -1; // Error: failed to read directory blocks
     }
 
     struct EXT2DirectoryEntry *entry = (struct EXT2DirectoryEntry *)dir_buffer;
-    while ((uint8_t *)entry < dir_buffer + parent_inode.i_size) {
+    while ((uint8_t *)entry < (uint8_t*)dir_buffer + parent_inode.i_size) {
         if (entry->inode != 0 && 
             entry->name_len == request->name_len &&
             memcmp(get_entry_name(entry), request->name, request->name_len) == 0) {
@@ -746,8 +810,9 @@ int8_t write(struct EXT2DriverRequest *request) {
 
 
     uint8_t dir_buffer[BLOCK_SIZE];
+    uint32_t current_inode_block_index = 0;
     if (parent_inode_struct.i_blocks > 0 && parent_inode_struct.i_block[0] != 0) {
-        read_blocks(dir_buffer, parent_inode_struct.i_block[0], 1);
+        read_blocks(dir_buffer, parent_inode_struct.i_block[current_inode_block_index], 1);
     } else {
         memset(dir_buffer, 0, BLOCK_SIZE);
     }
@@ -790,7 +855,20 @@ int8_t write(struct EXT2DriverRequest *request) {
         
         if (entry->rec_len < sizeof(struct EXT2DirectoryEntry)) break; // rec_len tidak masuk akal
         current_processing_offset += entry->rec_len;
-        if (current_processing_offset >= BLOCK_SIZE) break;
+        if (current_processing_offset >= BLOCK_SIZE) {
+            // pindah ke block berikutnya jika sudah mencapai akhir blok
+            current_inode_block_index++;
+            if (current_inode_block_index < parent_inode_struct.i_blocks && parent_inode_struct.i_block[current_inode_block_index] != 0) {
+                uint8_t ret = read_inode_block_at(&parent_inode_struct, dir_buffer, current_inode_block_index);
+                if (ret != 0) {
+                    return -1; // Gagal baca blok direktori berikutnya
+                }
+                entry = (struct EXT2DirectoryEntry *)dir_buffer; // Reset entry ke awal blok baru
+                current_processing_offset = 0; // Reset offset untuk blok baru
+            } else {
+                break; // Tidak ada blok berikutnya, keluar dari loop
+            }
+        }
         entry = get_next_directory_entry(entry); // pergi ke entri berikutnya
     }
 
@@ -847,6 +925,7 @@ int8_t write(struct EXT2DriverRequest *request) {
 
         // Tambahkan entri baru ke direktori induk (dir_buffer)
         current_processing_offset = 0;
+        // read_inode_block_at(&parent_inode_struct, dir_buffer, current_inode_block_index);
         iter_entry_in_dir = (struct EXT2DirectoryEntry *)dir_buffer;
         prev_entry_in_dir = NULL;
         new_entry_spot_in_dir = NULL;
@@ -884,8 +963,30 @@ int8_t write(struct EXT2DriverRequest *request) {
             prev_entry_in_dir = iter_entry_in_dir;
             current_processing_offset += iter_entry_in_dir->rec_len;
 
-            if (current_processing_offset >= sizeof(dir_buffer)) {
-                break; // Sudah mencapai akhir buffer
+            if (current_processing_offset >= BLOCK_SIZE) {
+                // block yang teralokasi untuk direktori ini sudah penuh, tidak ada tempat untuk entri baru. Maka, alokasi block baru pada inode
+                if (parent_inode_struct.i_blocks >= 12) {
+                    return -1; // Tidak bisa alokasikan blok baru, sudah mencapai batas
+                }
+                // Alokasikan blok baru untuk direktori ini
+                uint32_t new_block = allocate_block(inode_to_bgd(request->parent_inode));
+
+                if (new_block == 0) {
+                    deallocate_node(target_inode_num); // Rollback alokasi inode
+                    return -1; // Gagal alokasikan blok baru untuk direktori
+                }
+                parent_inode_struct.i_block[parent_inode_struct.i_blocks] = new_block; // Tambahkan blok baru ke inode direktori induk 
+                parent_inode_struct.i_blocks++;
+                parent_inode_struct.i_size += BLOCK_SIZE; // Tambah ukuran direktori induk
+                write_blocks(dir_buffer, new_block, 1); // Tulis blok baru yang kosong
+                current_processing_offset = 0; // Reset offset untuk blok baru
+
+                // block baru sudah dialokasikan dan pasti kosong, jadi new_entry_spot_in_dir bisa langsung diisi dan langsung keluar dari loop
+                new_entry_spot_in_dir = (struct EXT2DirectoryEntry *)dir_buffer; // Mulai dari awal blok baru
+                prev_entry_in_dir = NULL; // Tidak ada entri sebelumnya di blok baru
+
+                iter_entry_in_dir = new_entry_spot_in_dir; // Reset iterasi ke awal blok baru
+                break;
             }
             iter_entry_in_dir = (struct EXT2DirectoryEntry *)(dir_buffer + current_processing_offset);
         }
