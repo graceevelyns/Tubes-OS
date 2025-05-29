@@ -3,6 +3,10 @@
   "files.associations": {
     "string.h": "c",
     "numbers": "c",
-    "kernel-entrypoint.h": "c"
+    "kernel-entrypoint.h": "c",
+    "badapple.h": "c",
+    "user-shell.h": "c",
+    "ext2.h": "c",
+    "keyboard.h": "c"
   }
 }

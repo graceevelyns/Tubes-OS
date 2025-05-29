@@ -21,6 +21,13 @@ typedef struct {
 
 extern CurrentDirectoryState cwd_state; // Deklarasi global untuk CWD
 
+/**
+ * @brief put integer to console
+ * 
+ * @param num 
+ */
+void shell_putint(int num);
+
 // --- Deklarasi Fungsi Perintah ---
 
 void hello_world();

@@ -13,6 +13,24 @@ static void _shell_console_putchar(char c) {
     syscall(SYSCALL_PUTS_CHAR, (uint32_t)c, DEFAULT_COLOR_ATTR, 0);
 }
 
+void shell_putint(int num) {
+    char buffer[12]; // Enough for 32-bit int
+    int len = 0;
+    if (num < 0) {
+        // shell_putchar('-');
+        _shell_console_putchar('-');
+        num = -num;
+    }
+    do {
+        buffer[len++] = (num % 10) + '0';
+        num /= 10;
+    } while (num > 0);
+    
+    for (int i = len - 1; i >= 0; i--) {
+        _shell_console_putchar(buffer[i]);
+    }
+}
+
 CurrentDirectoryState cwd_state; 
 uint8_t fs_op_buffer[BLOCK_SIZE * 256]; 
 
@@ -320,82 +338,44 @@ void cmd_cd(const char *path) {
     }
 
     // Parse the directory entries to find the current and parent inodes
-    uint8_t* dir_req_walker = (uint8_t*)fs_op_buffer;
-    struct EXT2DirectoryEntry* entry = (struct EXT2DirectoryEntry*) dir_req_walker;
+    struct EXT2DirectoryEntry* entry = (struct EXT2DirectoryEntry*) fs_op_buffer;
 
-    uint32_t new_current_inode = 0;
-    uint32_t parent_inode = 0;
-    bool found_current = false;
-    bool found_parent = false;
 
-    // Walk through directory entries to find "." and ".." entries
-    while (entry->inode != 0 && (uint32_t)(dir_req_walker - (uint8_t*)fs_op_buffer) < sizeof(fs_op_buffer)) {
-        char* entry_name = (char*)((uint8_t*)entry + sizeof(struct EXT2DirectoryEntry));
-        
-        if (entry->name_len == 2 && memcmp(entry_name, "..", 2) == 0) {
-            parent_inode = entry->inode;
-            found_parent = true;
-        } else if (entry->name_len == 1 && memcmp(entry_name, ".", 1) == 0) {
-            new_current_inode = entry->inode;
-            found_current = true;
-        }
-
-        if (found_current && found_parent) {
-            break;
-        }
-
-        dir_req_walker += entry->rec_len;
-        entry = (struct EXT2DirectoryEntry*) dir_req_walker;
-    }
-
+    cwd_state.current_inode = entry->inode;
     // Update current working directory based on the path
     if (strcmp(path, ".", 2) == 0 && strlen(path) == 1) {
         // Stay in current directory
         return;
     } else if (strcmp(path, "..", 3) == 0 && strlen(path) == 2) {
         // Go to parent directory
-        if (found_parent) {
-            cwd_state.current_inode = parent_inode;
-            
-            // Update path string - remove last component
-            int len = strlen(cwd_state.current_path);
-            if (len > 1) { // Not root directory
-                // Find last slash and truncate there
-                for (int i = len - 1; i >= 0; i--) {
-                    if (cwd_state.current_path[i] == '/') {
-                        cwd_state.current_path[i == 0 ? 1 : i] = '\0'; 
-                        break;
-                    }
+        // Update path string - remove last component
+        int len = strlen(cwd_state.current_path);
+        if (len > 1) { // Not root directory
+            // Find last slash and truncate there
+            for (int i = len - 1; i >= 0; i--) {
+                if (cwd_state.current_path[i] == '/') {
+                    cwd_state.current_path[i == 0 ? 1 : i] = '\0'; 
+                    break;
                 }
             }
-            // If we're already at root, path stays as "/"
-        } else {
-            _shell_console_putstring("cd: failed to find parent directory.\n");
         }
     } else {
         // Regular directory name - change to subdirectory
-        if (found_current) {
-            cwd_state.current_inode = new_current_inode;
-            
-            // Update path string - add new component
-            int current_len = strlen(cwd_state.current_path);
-            
-            // Add slash if needed (and not root)
-            if (current_len > 0 && cwd_state.current_path[current_len - 1] != '/' && (current_len + 1 < PATH_MAX)) {
-                cwd_state.current_path[current_len++] = '/';
-                cwd_state.current_path[current_len] = '\0';
-            }
-            
-            // Add directory name
-            if (current_len + strlen(path) < PATH_MAX) {
-                append(cwd_state.current_path, path, cwd_state.current_path);
-                cwd_state.current_path[PATH_MAX-1] = '\0';
-            } else {
-                _shell_console_putstring("cd: Path too long.\n"); 
-                return;
-            }
+        int current_len = strlen(cwd_state.current_path);
+        
+        // Add slash if needed (and not root)
+        if (current_len > 0 && cwd_state.current_path[current_len - 1] != '/' && (current_len + 1 < PATH_MAX)) {
+            cwd_state.current_path[current_len++] = '/';
+            cwd_state.current_path[current_len] = '\0';
+        }
+        
+        // Add directory name
+        if (current_len + strlen(path) < PATH_MAX) {
+            append(cwd_state.current_path, path, cwd_state.current_path);
+            cwd_state.current_path[PATH_MAX-1] = '\0';
         } else {
-            _shell_console_putstring("cd: failed to change directory.\n");
+            _shell_console_putstring("cd: Path too long.\n"); 
+            return;
         }
     }
 }
@@ -459,7 +439,9 @@ void cmd_mkdir(const char *dirname) {
     if (status_mkdir != 0) {
         _shell_console_putstring("mkdir: failed to create directory '");
         _shell_console_putstring(dirname);
-        _shell_console_putstring("'. Error: "); _shell_console_putchar(status_mkdir+'0');_shell_console_putchar('\n');
+        _shell_console_putstring("'. Error: ");
+        shell_putint(status_mkdir);
+        _shell_console_putchar('\n');
     }
 }
 
@@ -714,14 +696,73 @@ void cmd_mv(const char *source_path_str, const char *dest_path_str) {
     } else {
         _shell_console_putstring("mv: '");
         _shell_console_putstring(actual_dest_created_path);
-        _shell_console_putstring("' cannot be found.\n");
+        _shell_console_putstring("' tidak ditemukan). Sumber tidak dihapus.\n");
     }
+}
+
+char *get_relative_path(const char *full_path, const char *base_path) {
+    if (!full_path || !base_path) return NULL;
+
+    static char relative_path[PATH_MAX];
+    memset(relative_path, 0, PATH_MAX);
+
+    if (strcmp(full_path, base_path, strlen(base_path)) == 0) {
+        const char *rel_start = full_path + strlen(base_path);
+        if (*rel_start == '/') rel_start++; // Skip leading slash
+        memcpy(relative_path, rel_start, PATH_MAX - 1);
+        relative_path[PATH_MAX - 1] = '\0';
+    } else {
+        memcpy(relative_path, full_path, PATH_MAX - 1);
+        relative_path[PATH_MAX - 1] = '\0';
+    }
+
+    return relative_path;
+}
+
+char *get_absolute_path_from_inode(uint32_t dir_inode_num, char *buffer, size_t buffer_size) {
+    if (!buffer || buffer_size == 0) return NULL;
+
+    struct EXT2DriverRequest req;
+    req.parent_inode = dir_inode_num;
+    req.name = ".";
+    req.name_len = 1;
+    req.buf = fs_op_buffer;
+    req.buffer_size = sizeof(fs_op_buffer);
+
+    int8_t status_read_dir;
+    syscall(SYSCALL_READ_DIRECTORY, (uint32_t)&req, (uint32_t)&status_read_dir, 0);
+
+    if (status_read_dir != 0) {
+        return NULL; // Error reading directory
+    }
+
+    struct EXT2DirectoryEntry *entry = (struct EXT2DirectoryEntry *)fs_op_buffer;
+    uint16_t offset = 0;
+
+    while (offset < BLOCK_SIZE) {
+        if (entry->inode == 0 && entry->rec_len == 0) break;
+        if (entry->rec_len == 0) break;
+
+        if (entry->inode == dir_inode_num) {
+            char *name_ptr = (char*)((uint8_t*)entry + sizeof(struct EXT2DirectoryEntry));
+            size_t name_len = entry->name_len < buffer_size - 1 ? entry->name_len : buffer_size - 1;
+            strncpy(buffer, name_ptr, name_len);
+            buffer[name_len] = '\0';
+            return buffer; // Found the inode
+        }
+
+        offset += entry->rec_len;
+        if (offset >= BLOCK_SIZE) break;
+        entry = (struct EXT2DirectoryEntry *)(fs_op_buffer + offset);
+    }
+
+    return NULL; // Inode not found
 }
 
 void cmd_find_recursive(const char *name_to_find, uint32_t current_dir_inode_num, const char *current_fs_path) {
     struct EXT2DriverRequest dir_req;
     dir_req.parent_inode = current_dir_inode_num;
-    dir_req.name = "."; 
+    dir_req.name = ".";
     dir_req.name_len = 1;
     dir_req.buf = fs_op_buffer;
     dir_req.buffer_size = sizeof(fs_op_buffer);
@@ -764,6 +805,7 @@ void cmd_find_recursive(const char *name_to_find, uint32_t current_dir_inode_num
                 !(entry_name[0] == '.' && (entry->name_len == 1 || (entry->name_len == 2 && entry_name[1] == '.')))) { // Simplified dot/dotdot check
                 
                 char next_path[PATH_MAX];
+                memset(next_path, 0, PATH_MAX);
                 strncpy(current_fs_path, next_path, PATH_MAX - 1);
                 next_path[PATH_MAX-1] = '\0';
                 int len_next_path = strlen(next_path);
@@ -790,6 +832,7 @@ void cmd_find_recursive(const char *name_to_find, uint32_t current_dir_inode_num
         entry = (struct EXT2DirectoryEntry *)(dir_req.buf + offset);
     }
 }
+
 
 void cmd_find(const char *name) {
     cmd_find_recursive(name, EXT2_ROOT_INO, "/"); 

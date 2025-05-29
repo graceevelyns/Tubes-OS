@@ -20,7 +20,7 @@ LFLAGS        = -T $(SOURCE_FOLDER)/linker.ld -melf_i386
 
 run: build
 	# @qemu-system-i386 -s -cdrom $(OUTPUT_FOLDER)/$(ISO_NAME).iso -vga std
-	@qemu-system-i386 -s -drive file=${OUTPUT_FOLDER}/${DISK_NAME}.bin,format=raw,if=ide,index=0,media=disk -cdrom $(OUTPUT_FOLDER)/$(ISO_NAME).iso -vga std
+	@qemu-system-i386 -m 1024M -s -drive file=${OUTPUT_FOLDER}/${DISK_NAME}.bin,format=raw,if=ide,index=0,media=disk -cdrom $(OUTPUT_FOLDER)/$(ISO_NAME).iso -vga std
 	
 build: iso
 
@@ -86,12 +86,13 @@ user-shell:
 	@$(ASM) $(AFLAGS) $(SOURCE_FOLDER)/user/crt0.s -o crt0.o
 	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/user/user-shell.c -o user-shell.o
 	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/stdlib/string.c -o string.o
-	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command.c -o command.o 
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command.c -o command.o
+	@$(CC) $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/badapple.c -o badapple.o
 	@$(LIN) -T $(SOURCE_FOLDER)/user/user-linker.ld -melf_i386 --oformat=binary \
-		crt0.o user-shell.o string.o command.o -o $(OUTPUT_FOLDER)/shell
+		crt0.o user-shell.o string.o command.o badapple.o -o $(OUTPUT_FOLDER)/shell
 	@echo Linking object shell object files and generate flat binary...
 	@$(LIN) -T $(SOURCE_FOLDER)/user/user-linker.ld -melf_i386 --oformat=elf32-i386 \
-		crt0.o user-shell.o string.o command.o -o $(OUTPUT_FOLDER)/shell_elf
+		crt0.o user-shell.o string.o command.o badapple.o -o $(OUTPUT_FOLDER)/shell_elf
 	@echo Linking object shell object files and generate ELF32 for debugging...
 	@size --target=binary $(OUTPUT_FOLDER)/shell
 	@rm -f *.o
@@ -126,10 +127,22 @@ insert-badapple: inserter
 	@cd $(OUTPUT_FOLDER); ./inserter badapple 2 $(DISK_NAME).bin
 	@rm $(OUTPUT_FOLDER)/badapple
 
+insert-badapplemini: inserter
+	@echo Inserting badapple into root directory...
+	@cp other/badapplemini $(OUTPUT_FOLDER)/badapplemini
+	@cd $(OUTPUT_FOLDER); ./inserter badapplemini 2 $(DISK_NAME).bin
+	@rm $(OUTPUT_FOLDER)/badapplemini
+
 insert-hello: inserter
 	@echo Inserting hello.txt into root directory...
 	@cp other/hello.txt $(OUTPUT_FOLDER)/hello.txt
 	@cd $(OUTPUT_FOLDER); ./inserter hello.txt 2 $(DISK_NAME).bin
 	@rm $(OUTPUT_FOLDER)/hello.txt
 
-all: disk insert-shell insert-hello run
+insert-abc: inserter
+	@echo Inserting abc.txt into root directory...
+	@cp other/abc $(OUTPUT_FOLDER)/abc
+	@cd $(OUTPUT_FOLDER); ./inserter abc 2 $(DISK_NAME).bin
+	@rm $(OUTPUT_FOLDER)/abc
+	
+all: insert-shell insert-hello run

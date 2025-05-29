@@ -458,6 +458,49 @@ uint32_t count_total_inode_blocks_iterative(uint32_t inode);
  */
 uint32_t get_target_inode(uint32_t parent_inode, const char *name, uint16_t name_len);
 
+// struct EXT2InodeListNode dan EXT2InodeList
+
+struct EXT2InodeListNode {
+    struct EXT2Inode* inode;
+    struct EXT2InodeListNode* next; // NULL jika ini adalah node terakhir
+};
+
+struct EXT2InodeList {
+    struct EXT2InodeListNode* head;
+    struct EXT2InodeListNode* tail;
+};
+
+// --- Fungsi untuk EXT2InodeList ---
+
+/**
+ * @brief Menghapus node pertama dari list.
+ * @param list Pointer ke list.
+ */
+void inode_list_pop_front(struct EXT2InodeList* list);
+
+/**
+ * @brief Mendapatkan inode dari node pertama dalam list.
+ * @param list Pointer ke list.
+ * @return Pointer ke inode pertama, atau NULL jika list kosong.
+ */
+struct EXT2Inode* inode_list_front(struct EXT2InodeList* list);
+
+/**
+ * @brief Menambahkan node baru di akhir list.
+ * @param list Pointer ke list.
+ * @param inode Pointer ke inode yang akan ditambahkan.
+ */
+void inode_list_push_back(struct EXT2InodeList* list, struct EXT2Inode* inode);
+
+/**
+ * @brief Melakukan konkatenasi list lain ke belakang list ini.
+ * 
+ * @param list pointer ke list utama.
+ * @param other_list pointer ke list lain yang akan ditambahkan ke belakang list utama.
+ */
+void inode_list_concat_back(struct EXT2InodeList* list, struct EXT2InodeList* other_list);
+
+struct EXT2InodeList* inode_list_create(void);
 
 
 #endif
