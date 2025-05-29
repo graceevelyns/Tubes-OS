@@ -162,6 +162,14 @@ int main(void) {
                 shell_putstring("find: Search for a file\n");
                 shell_putstring("clear: Clear the screen\n");
                 shell_putstring("help: Display this help message\n");
+            } else if (strcmp(command, "exec", strlen("exec")) == 0 && strlen(command) == strlen("exec")) {
+                if (token_count > 1) {
+                    cmd_exec(shell_tokens[1]);
+                } else {
+                    shell_putstring("exec: missing operand (filename)\n");
+                }
+            } else if (strcmp(command, "ps", strlen("ps")) == 0 && strlen(command) == strlen("ps")) {
+                cmd_ps();
             } else {
                 shell_putstring("Not found: ");
                 shell_putstring(command);
