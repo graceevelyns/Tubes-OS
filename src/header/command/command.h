@@ -118,5 +118,10 @@ bool get_inode_from_path(const char *path, uint32_t base_inode, uint32_t *result
  */
 bool parse_path_basename(const char *full_path, char *parent_path, char *name);
 
+void cmd_exec(const char *filename);
+
+void cmd_ps();
+
+void cmd_clock();
 
 #endif

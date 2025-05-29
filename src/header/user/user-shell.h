@@ -12,7 +12,7 @@
 #include "../console/console.h"      // For console_clear, console_putstring, etc.
 #include "../common.h"             // For syscall and color definitions
 
-#define BLOCK_COUNT 40
+#define BLOCK_COUNT 80
 
 void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx);
 

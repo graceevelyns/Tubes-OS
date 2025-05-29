@@ -62,6 +62,7 @@ struct Context {
     struct CPURegister cpu;
     uint32_t eip;
     uint32_t eflags;
+    uint32_t cs;
     struct PageDirectory *page_directory_virtual_addr;
 };
 
@@ -87,8 +88,10 @@ struct ProcessControlBlock {
 
     struct {
         void     *virtual_addr_used[PROCESS_PAGE_FRAME_COUNT_MAX];
+        bool     data_virtual_addr_used[PROCESS_PAGE_FRAME_COUNT_MAX];
         uint32_t page_frame_used_count;
     } memory;
+
     struct Context context;
 };
 
@@ -123,5 +126,6 @@ bool process_destroy(uint32_t pid);
 uint32_t ceil_div(uint32_t a, uint32_t b);
 int32_t process_list_get_inactive_index(void);
 uint32_t process_generate_new_pid(void);
+extern struct ProcessControlBlock _process_list[PROCESS_COUNT_MAX];
 
 #endif

@@ -1,9 +1,12 @@
 #include "header/interrupt/interrupt.h"
 #include "header/interrupt/idt.h"
+#include "header/driver/vga.h"
 #include "header/cpu/portio.h"
 #include "header/driver/keyboard.h"
 #include "header/filesystem/ext2.h"
 #include "header/console/console.h"
+#include "header/process/process.h"
+#include "header/scheduler/scheduler.h"
 #include "header/common.h"
 
 void io_wait(void) {
@@ -109,11 +112,57 @@ void syscall(struct InterruptFrame frame) {
         case SYSCALL_SET_COLOR:
             console_set_color((uint8_t) frame.cpu.general.ebx, (uint8_t) frame.cpu.general.ecx);
             break;
-        default:
-            console_putstring("Unknown syscall: ");
-            console_putchar(frame.cpu.general.eax + '0');
-            console_putchar('\n');
+        case 10:
+            // exit syscall
             break;
+        case 11:
+            // exec syscall
+            *((int8_t *)frame.cpu.general.ecx) = process_create_user_process(*(struct EXT2DriverRequest *)frame.cpu.general.ebx);
+            break;
+        case 12:
+            // ps syscall
+            for (int i = 0; i < PROCESS_COUNT_MAX; i++) {
+                if (_process_list[i].metadata.pid != 0) {
+                    char *pid_str = int_to_string(_process_list[i].metadata.pid);
+
+                    console_putstring("Process ID       : ");
+                    console_putstring(pid_str);
+                    console_putstring("\n");
+
+                    char *state_str = _process_list[i].metadata.state == PROCESS_STATE_RUNNING ? "Running" : "Ready";
+                    console_putstring("Process State    : ");
+                    console_putstring(state_str);
+                    console_putstring("\n");
+
+                    char *name_str = _process_list[i].metadata.name;
+                    console_putstring("Process Name     : ");
+                    console_putstring(name_str);
+                    console_putstring("\n");
+                }
+            }
+            break;
+        case 13:
+            // kill syscall
+            uint32_t args = frame.cpu.general.ebx;
+            bool found = false;
+            for (int i = 0; i < 16; i++) {
+                if (_process_list[i].metadata.pid == args) {
+                    process_destroy(args);
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                *((int8_t *)frame.cpu.general.ecx) = (int32_t)1;
+            }
+            else
+                *((int8_t *)frame.cpu.general.ecx) = (int32_t)0;
+            break;
+        // case 14:
+        //     put_clock((char *)frame.cpu.general.ebx, (char *)frame.cpu.general.ecx, (char *)frame.cpu.general.edx);
+        //     break;
+        // case 15:
+        //     read_cmos_time((uint8_t *)frame.cpu.general.ebx, (uint8_t *)frame.cpu.general.ecx, (uint8_t *)frame.cpu.general.edx);    
     }
 }
 
@@ -131,6 +180,20 @@ void activate_timer_interrupt(void) {
 
 void main_interrupt_handler(struct InterruptFrame frame) {
     switch (frame.int_number) {
+        case (PIC1_OFFSET + IRQ_TIMER):
+            {
+                struct Context ctx = {
+                    .cpu = frame.cpu,
+                    .eip = frame.int_stack.eip,
+                    .eflags = frame.int_stack.eflags,
+                    .cs = frame.int_stack.cs,
+                    .page_directory_virtual_addr = process_get_current_running_pcb_pointer() ? 
+                        process_get_current_running_pcb_pointer()->context.page_directory_virtual_addr : NULL
+                };
+                scheduler_save_context_to_current_running_pcb(ctx);
+                scheduler_switch_to_next_process();
+            }
+            break;
         case (PIC1_OFFSET + IRQ_KEYBOARD):
             keyboard_isr();
             break;

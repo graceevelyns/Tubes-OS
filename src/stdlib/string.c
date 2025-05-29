@@ -156,3 +156,32 @@ void append_path(const char *stra, const char *strb, char *destination)
 
     destination[i] = '\0';
 }
+
+char *int_to_string(int num) {
+    static char str[11];
+    int i = 0;
+    if (num == 0) {
+        str[i++] = '0';
+    }
+    else {
+        if (num < 0) {
+            str[i++] = '-';
+            num = -num;
+        }
+        int j = i;
+        while (num > 0) {
+            str[i++] = num % 10 + '0';
+            num /= 10;
+        }
+        int k = i - 1;
+        while (j < k) {
+            char temp = str[j];
+            str[j] = str[k];
+            str[k] = temp;
+            j++;
+            k--;
+        }
+    }
+    str[i] = '\0';
+    return str;
+}
