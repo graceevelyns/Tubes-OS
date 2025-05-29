@@ -1,5 +1,5 @@
-#ifndef CMOS_H
-#define CMOS_H
+#ifndef CLOCK_H
+#define CLOCK_H
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -20,8 +20,8 @@
 #include "header/console/console.h"
 #include "header/font/font.h"
 
-#define WIDTH VGA_WIDTH / font.Width
-#define HEIGHT VGA_HEIGHT / font.Height
+#define WIDTH VGA_WIDTH / 5
+#define HEIGHT VGA_HEIGHT / 8
 #define X_POS (WIDTH - 8)
 #define Y_POS (HEIGHT - 1)
 

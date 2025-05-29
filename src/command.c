@@ -32,8 +32,7 @@ void shell_putint(int num) {
 }
 
 CurrentDirectoryState cwd_state; 
-uint8_t fs_op_buffer[BLOCK_SIZE * 60];
-void *dynamic_buffer;
+uint8_t fs_op_buffer[BLOCK_SIZE * 60]; 
 
 void init_cwd(uint32_t root_inode_num) {
     cwd_state.current_inode = root_inode_num;
@@ -873,7 +872,7 @@ void cmd_exec(const char *filename) {
 
     // syscall(SYSCALL_MALLOC, 100*BLOCK_SIZE, (uint32_t)dynamic_buffer, 0);
     struct EXT2DriverRequest req = {
-        .parent_inode = parent_inode,
+        .parent_inode = 2,
         .name = name,
         .name_len = strlen(name),
         .buf = fs_op_buffer,

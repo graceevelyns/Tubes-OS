@@ -11,6 +11,7 @@
 #include "../other/badapple.h"
 #include "../console/console.h"      // For console_clear, console_putstring, etc.
 #include "../common.h"             // For syscall and color definitions
+#include "../clock/clock.h"         // For put_clock and print_cmos_time
 
 #define BLOCK_COUNT 80
 

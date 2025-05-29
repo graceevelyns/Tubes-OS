@@ -96,45 +96,7 @@ void shell_help() {
 int main(void) {
     init_cwd(EXT2_ROOT_INO);
 
-    // struct BlockBuffer      bl[BLOCK_COUNT]   = {0};
-    // struct EXT2DriverRequest request = {
-    //     .buf                   = &bl,
-    //     .name                  = "shell",
-    //     .parent_inode                 = 2,
-    //     .buffer_size           = BLOCK_SIZE * BLOCK_COUNT,
-    //     .name_len = 5,
-    // };
-    // int8_t retcode;
-    // syscall(SYSCALL_READ_FILE, (uint32_t) &request, (uint32_t) &retcode, 0);
-    // if (retcode != 0) {
-    //     // shell_putstring("owo\n");
-    //     shell_putstring("error: ");
-    //     if (retcode == 1) {
-    //         shell_putstring("not a file");
-    //     } else if (retcode == 2) {
-    //         shell_putstring("not enough buffer");
-    //     } else if (retcode == 3) {
-    //         shell_putstring("not found");
-    //     } else if (retcode == 4) {
-    //         shell_putstring("parent folder invalid");
-    //     } else if (retcode == -1) {
-    //         shell_putstring("unknown");
-    //     }
-    //     shell_putstring("\n");
-    //     return -1;
-    // }
-
     syscall(SYSCALL_KEYBOARD_ACTIVATE, 0, 0, 0);
-    // shell_putstring("Welcome to the User Shell!\n");
-
-    // for (int i = 0; i < 256; i++) {
-    //     shell_putint_colored(i, i, COLOR_WHITE);
-    //     shell_putchar(' ');
-    //     if ((i + 1) % 16 == 0) {
-    //         shell_putchar('\n');
-    //     }
-    // }
-    // shell_putchar('\n');
 
     int token_count;
     while (true) {

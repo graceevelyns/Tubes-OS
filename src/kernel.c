@@ -38,26 +38,19 @@ void kernel_setup(void) {
         .name_len              = 5,
         .is_directory          = false,
     };
-    // uint32_t bytes_read_in_kernel_setup = 0;
-    // int8_t retcode = read(&request, &bytes_read_in_kernel_setup);
-    // if (retcode == 0) {
-    //     console_putstring("Shell loaded successfully.\n");
-    // } else if (retcode == 1) {
-    //     console_putstring("Error: Shell is not a regular file.\n");
-    // } else if (retcode == 2) {
-    //     console_putstring("Error: Not enough buffer.\n");
-    // } else if (retcode == 3) {
-    //     console_putstring("Error: Shell not found.\n");
-    // } else if (retcode == 4) {
-    //     console_putstring("Error: Parent folder is invalid.\n");
-    // } else if (retcode == -1) {
-    //     console_putstring("Unknown error occurred while loading shell.\n");
-    // } else {
-    //     console_putstring("Unexpected error.\n");
-    // }
+
+    struct EXT2DriverRequest request2 = {
+        .buf                   = (uint8_t*) 0,
+        .name                  = "clock",
+        .parent_inode          = 2,
+        .buffer_size           = 0x100000,
+        .name_len              = 5,
+        .is_directory          = false,
+    };
     
     set_tss_kernel_current_stack();
     process_create_user_process(request);
+    process_create_user_process(request2);
     scheduler_init();
     scheduler_switch_to_next_process();
     while (true);
